@@ -75,6 +75,14 @@ export default async function CompanyPage() {
               hint="Overdue tasks are always flagged. 0 switches the early reminder off."
               disabled={!editable}
             />
+            <NumberSetting
+              name="incidentHours"
+              label="Tell owners and admins when an open incident has no update for"
+              unit="hours"
+              value={c.incident_escalation_hours}
+              hint="Warning and critical incidents. A status change or comment resets the clock. 0 switches it off."
+              disabled={!editable}
+            />
             <Toggle
               name="requireMfa"
               checked={c.require_mfa_for_admins}
@@ -116,6 +124,13 @@ export default async function CompanyPage() {
               disabled={!editable}
               label="Weekly summary e-mail, Mondays at 08:00"
               hint="The past week per zone with the share of readings outside the limits, alerts by type, incidents and maintenance."
+            />
+            <Toggle
+              name="monthlyReport"
+              checked={c.monthly_report}
+              disabled={!editable}
+              label="Monthly compliance report e-mail, on the 1st at 08:00"
+              hint="Per warehouse: share of readings within limits, excursions and time to acknowledge, incidents, maintenance done on time, calibration overdue. Simulated readings are not counted."
             />
             {editable ? (
               <div>

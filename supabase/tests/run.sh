@@ -58,9 +58,11 @@ echo "▸ Static checks: RLS on every table, policies present, definer functions
     if bad is not null then raise exception 'Tables readable by anon: %', bad; end if;
   end \$\$;"
 
-for f in "${ROOT}"/supabase/tests/[1-9][0-9]_*.sql; do
-  echo "▸ $(basename "$f")"
+# Numbered test files in numeric order (10_ … 99_, 100_ …).
+while IFS= read -r name; do
+  f="${ROOT}/supabase/tests/${name}"
+  echo "▸ ${name}"
   "${PSQL[@]}" -d "${DB}" -f "$f" 2>&1 | sed -e 's/^psql:[^ ]* NOTICE:  /  /'
-done
+done < <(ls -1 "${ROOT}/supabase/tests" | grep -E '^[1-9][0-9]+_.*\.sql$' | sort -n)
 
 echo "✓ Database tests passed"

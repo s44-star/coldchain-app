@@ -399,6 +399,9 @@ export type Database = {
           weekly_summary_sent_on: string | null;
           route_alerts_by_warehouse: boolean;
           require_mfa_for_admins: boolean;
+          incident_escalation_hours: number;
+          monthly_report: boolean;
+          monthly_report_sent_on: string | null;
         };
         Insert: {
           id?: string;
@@ -432,6 +435,9 @@ export type Database = {
           weekly_summary_sent_on?: string | null;
           route_alerts_by_warehouse?: boolean;
           require_mfa_for_admins?: boolean;
+          incident_escalation_hours?: number;
+          monthly_report?: boolean;
+          monthly_report_sent_on?: string | null;
         };
         Update: {
           id?: string;
@@ -465,6 +471,9 @@ export type Database = {
           weekly_summary_sent_on?: string | null;
           route_alerts_by_warehouse?: boolean;
           require_mfa_for_admins?: boolean;
+          incident_escalation_hours?: number;
+          monthly_report?: boolean;
+          monthly_report_sent_on?: string | null;
         };
         Relationships: [
           {
@@ -867,6 +876,10 @@ export type Database = {
           created_at: string;
           updated_at: string;
           created_automatically: boolean;
+          category: string | null;
+          root_cause_category: string | null;
+          assigned_at: string | null;
+          escalated_at: string | null;
         };
         Insert: {
           id?: string;
@@ -889,6 +902,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           created_automatically?: boolean;
+          category?: string | null;
+          root_cause_category?: string | null;
+          assigned_at?: string | null;
+          escalated_at?: string | null;
         };
         Update: {
           id?: string;
@@ -911,6 +928,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           created_automatically?: boolean;
+          category?: string | null;
+          root_cause_category?: string | null;
+          assigned_at?: string | null;
+          escalated_at?: string | null;
         };
         Relationships: [
           {
@@ -1574,6 +1595,7 @@ export type Database = {
           phone_alert_channel: string;
           daily_summary: boolean;
           weekly_summary: boolean;
+          monthly_report: boolean;
         };
         Insert: {
           id: string;
@@ -1589,6 +1611,7 @@ export type Database = {
           phone_alert_channel?: string;
           daily_summary?: boolean;
           weekly_summary?: boolean;
+          monthly_report?: boolean;
         };
         Update: {
           id?: string;
@@ -1604,6 +1627,7 @@ export type Database = {
           phone_alert_channel?: string;
           daily_summary?: boolean;
           weekly_summary?: boolean;
+          monthly_report?: boolean;
         };
         Relationships: [];
       };
@@ -2413,6 +2437,7 @@ export type Database = {
           updated_at: string;
           escalation_minutes: number | null;
           escalation_level2_minutes: number | null;
+          incident_owner: string | null;
         };
         Insert: {
           id?: string;
@@ -2439,6 +2464,7 @@ export type Database = {
           updated_at?: string;
           escalation_minutes?: number | null;
           escalation_level2_minutes?: number | null;
+          incident_owner?: string | null;
         };
         Update: {
           id?: string;
@@ -2465,6 +2491,7 @@ export type Database = {
           updated_at?: string;
           escalation_minutes?: number | null;
           escalation_level2_minutes?: number | null;
+          incident_owner?: string | null;
         };
         Relationships: [
           {
@@ -2480,6 +2507,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "warehouses_incident_owner_fkey";
+            columns: ["company_id", "incident_owner"];
+            isOneToOne: false;
+            referencedRelation: "company_members";
+            referencedColumns: ["company_id", "user_id"];
           },
         ];
       };
@@ -2600,6 +2634,27 @@ export type Database = {
         };
         Returns: Json;
       };
+      maintenance_performance: {
+        Args: {
+          p_from: string;
+          p_to: string;
+          p_warehouse?: string;
+        };
+        Returns: {
+          equipment_id: string;
+          equipment_name: string;
+          warehouse_id: string;
+          warehouse_name: string;
+          due: number;
+          completed: number;
+          on_time: number;
+          late: number;
+          still_open: number;
+          completion_pct: number;
+          on_time_pct: number;
+          avg_delay_hours: number;
+        }[];
+      };
       purge_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -2669,7 +2724,7 @@ export type Database = {
       reading_source: "device" | "manual" | "simulated";
       refund_status: "pending" | "processed" | "failed";
       report_format: "csv" | "pdf";
-      report_type: "temperature_log" | "alert_history" | "incident_report" | "maintenance_log" | "audit_trail" | "compliance_summary" | "door_activity";
+      report_type: "temperature_log" | "alert_history" | "incident_report" | "maintenance_log" | "audit_trail" | "compliance_summary" | "door_activity" | "maintenance_performance";
       sensor_status: "registered" | "active" | "offline" | "retired";
       sensor_type: "temperature" | "humidity" | "temperature_humidity" | "door" | "power" | "water_leak" | "multi";
       subscription_status: "incomplete" | "trialing" | "active" | "past_due" | "paused" | "cancelled" | "expired";
@@ -2713,7 +2768,7 @@ export const Constants = {
       reading_source: ["device", "manual", "simulated"],
       refund_status: ["pending", "processed", "failed"],
       report_format: ["csv", "pdf"],
-      report_type: ["temperature_log", "alert_history", "incident_report", "maintenance_log", "audit_trail", "compliance_summary", "door_activity"],
+      report_type: ["temperature_log", "alert_history", "incident_report", "maintenance_log", "audit_trail", "compliance_summary", "door_activity", "maintenance_performance"],
       sensor_status: ["registered", "active", "offline", "retired"],
       sensor_type: ["temperature", "humidity", "temperature_humidity", "door", "power", "water_leak", "multi"],
       subscription_status: ["incomplete", "trialing", "active", "past_due", "paused", "cancelled", "expired"],

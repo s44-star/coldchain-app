@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getAppContext } from "@/lib/auth/context";
+import { INCIDENT_CATEGORIES, ROOT_CAUSE_CATEGORIES } from "@/lib/labels";
 import { fieldErrors, formValues, type FormState } from "@/lib/validation";
 
 const NO_PERMISSION = "Viewers cannot change incidents.";
@@ -15,11 +16,12 @@ const createSchema = z.object({
   title: z.string().trim().min(3, "Describe the incident in a few words").max(200),
   severity: z.enum(["info", "warning", "critical"]),
   description: z.string().trim().max(5000).transform((v) => (v === "" ? null : v)),
+  category: z.union([z.enum(Object.keys(INCIDENT_CATEGORIES) as [string, ...string[]]), z.literal("")]).transform((v) => (v === "" ? null : v)),
 });
 
 export async function createIncident(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await getAppContext();
-  const values = formValues(formData, ["warehouseId", "zoneId", "alertId", "title", "severity", "description"]);
+  const values = formValues(formData, ["warehouseId", "zoneId", "alertId", "title", "severity", "description", "category"]);
   const parsed = createSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
@@ -33,6 +35,7 @@ export async function createIncident(_prev: FormState, formData: FormData): Prom
       title: parsed.data.title,
       severity: parsed.data.severity,
       description: parsed.data.description,
+      category: parsed.data.category,
     })
     .select("id")
     .single();
@@ -49,12 +52,15 @@ const updateSchema = z.object({
   rootCause: z.string().trim().max(5000),
   correctiveAction: z.string().trim().max(5000),
   resolution: z.string().trim().max(5000),
+  category: z.union([z.enum(Object.keys(INCIDENT_CATEGORIES) as [string, ...string[]]), z.literal("")]),
+  rootCauseCategory: z.union([z.enum(Object.keys(ROOT_CAUSE_CATEGORIES) as [string, ...string[]]), z.literal("")]),
+  assignedTo: z.union([z.uuid(), z.literal("")]),
 });
 
 export async function updateIncident(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await getAppContext();
   const id = String(formData.get("id"));
-  const values = formValues(formData, ["status", "rootCause", "correctiveAction", "resolution"]);
+  const values = formValues(formData, ["status", "rootCause", "correctiveAction", "resolution", "category", "rootCauseCategory", "assignedTo"]);
   const parsed = updateSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
   if ((parsed.data.status === "resolved" || parsed.data.status === "closed") && parsed.data.resolution.length < 3) {
@@ -68,9 +74,13 @@ export async function updateIncident(_prev: FormState, formData: FormData): Prom
       root_cause: parsed.data.rootCause || null,
       corrective_action: parsed.data.correctiveAction || null,
       resolution: parsed.data.resolution || null,
+      category: parsed.data.category || null,
+      root_cause_category: parsed.data.rootCauseCategory || null,
+      assigned_to: parsed.data.assignedTo || null,
     })
     .eq("id", id)
     .select("id");
+  if (error?.message?.includes("Viewers cannot be assigned")) return { fieldErrors: { assignedTo: "Viewers cannot be assigned incidents" }, values };
   if (error || !data?.length) return { error: error?.message?.includes("resolution") ? error.message : NO_PERMISSION, values };
   revalidatePath(`/app/incidents/${id}`);
   return { ok: true, message: "Incident updated.", values };

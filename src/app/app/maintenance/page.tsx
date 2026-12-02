@@ -29,6 +29,13 @@ export default async function MaintenancePage() {
       ctx.supabase.from("inspections").select("id, inspected_at, result, findings, zone_id, equipment_id, warehouse_id").eq("company_id", companyId).order("inspected_at", { ascending: false }).limit(20),
     ]);
 
+  const { data: performance } = await ctx.supabase.rpc("maintenance_performance", { p_from: sinceIso(24 * 90), p_to: new Date().toISOString() });
+  const totals = (performance ?? []).reduce(
+    (acc, p) => ({ due: acc.due + p.due, completed: acc.completed + p.completed, onTime: acc.onTime + p.on_time }),
+    { due: 0, completed: 0, onTime: 0 },
+  );
+  const pct = (a: number, b: number) => (b > 0 ? `${Math.round((1000 * a) / b) / 10}%` : "—");
+
   const wh = (warehouses ?? []).map((w) => ({ id: w.id, name: w.name }));
   const zs = (zones ?? []).map((z) => ({ id: z.id, name: z.name, warehouseId: z.warehouse_id }));
   const eqs = (equipment ?? []).map((q) => ({ id: q.id, name: q.name, warehouseId: q.warehouse_id }));
@@ -76,6 +83,46 @@ export default async function MaintenancePage() {
           ) : (
             <p className="px-5 py-6 type-small text-ink-muted">No open tasks. Add a schedule below.</p>
           )}
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Performance, last 90 days"
+            description={
+              totals.due
+                ? `${totals.completed} of ${totals.due} tasks done (${pct(totals.completed, totals.due)}); ${pct(totals.onTime, totals.completed)} of those on time. Cancelled and upcoming tasks are left out.`
+                : "No tasks fell due in the last 90 days."
+            }
+          />
+          {performance?.length ? (
+            <Table caption="Maintenance performance by equipment">
+              <THead>
+                <tr>
+                  <Th>Equipment</Th>
+                  <Th className="text-right">Due</Th>
+                  <Th className="text-right">Done</Th>
+                  <Th className="text-right">On time</Th>
+                  <Th className="text-right">Still open</Th>
+                  <Th className="text-right">Avg. delay</Th>
+                </tr>
+              </THead>
+              <TBody>
+                {performance.map((p) => (
+                  <Tr key={p.equipment_id}>
+                    <Td>
+                      {p.equipment_name}
+                      <span className="block type-caption text-ink-muted">{p.warehouse_name}</span>
+                    </Td>
+                    <Td numeric>{p.due}</Td>
+                    <Td numeric>{`${p.completed} (${p.completion_pct ?? 0}%)`}</Td>
+                    <Td numeric>{p.on_time_pct === null ? "—" : `${p.on_time} (${p.on_time_pct}%)`}</Td>
+                    <Td numeric>{p.still_open ? <Badge tone="critical">{p.still_open}</Badge> : 0}</Td>
+                    <Td numeric>{p.avg_delay_hours === null ? "—" : `${p.avg_delay_hours} h`}</Td>
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
+          ) : null}
         </Panel>
 
         <div className="grid gap-6 lg:grid-cols-2">

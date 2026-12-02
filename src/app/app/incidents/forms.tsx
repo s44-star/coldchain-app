@@ -6,6 +6,7 @@ import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { Callout } from "@/components/ui/callout";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/form";
 import { createClient } from "@/lib/supabase/client";
+import { INCIDENT_CATEGORIES, ROOT_CAUSE_CATEGORIES } from "@/lib/labels";
 import type { FormState } from "@/lib/validation";
 import { addIncidentComment, createIncident, recordAttachment, updateIncident } from "./actions";
 
@@ -28,7 +29,7 @@ export function NewIncidentForm({
 }: {
   warehouses: Option[];
   zones: (Option & { warehouseId: string })[];
-  defaults: { warehouseId?: string; zoneId?: string; alertId?: string; title?: string; severity?: string; description?: string };
+  defaults: { warehouseId?: string; zoneId?: string; alertId?: string; title?: string; severity?: string; description?: string; category?: string };
 }) {
   const [state, action] = useActionState(createIncident, init);
   const v = { ...defaults, ...state.values };
@@ -72,6 +73,16 @@ export function NewIncidentForm({
           </Select>
         </Field>
       </div>
+      <Field id="inc-cat" label="Type of incident">
+        <Select id="inc-cat" name="category" defaultValue={v.category ?? ""}>
+          <option value="">Choose later</option>
+          {Object.entries(INCIDENT_CATEGORIES).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Field id="inc-desc" label="Details" hint="What was affected, when it was noticed, what was done straight away." error={e.description}>
         <Textarea id="inc-desc" name="description" rows={4} defaultValue={v.description} aria-describedby={describedBy("inc-desc", "hint", e.description)} />
       </Field>
@@ -85,9 +96,19 @@ export function NewIncidentForm({
 export function IncidentStatusForm({
   id,
   initial,
+  people,
 }: {
   id: string;
-  initial: { status: string; rootCause: string; correctiveAction: string; resolution: string };
+  initial: {
+    status: string;
+    rootCause: string;
+    correctiveAction: string;
+    resolution: string;
+    category: string;
+    rootCauseCategory: string;
+    assignedTo: string;
+  };
+  people: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState(updateIncident, init);
   const v = { ...initial, ...state.values };
@@ -99,6 +120,36 @@ export function IncidentStatusForm({
       <Field id="is-status" label="Status">
         <Select id="is-status" name="status" defaultValue={v.status}>
           {INCIDENT_STATUSES.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field id="is-assignee" label="Assigned to" hint="They are e-mailed when you assign them." error={e.assignedTo}>
+        <Select id="is-assignee" name="assignedTo" defaultValue={v.assignedTo} aria-describedby={describedBy("is-assignee", "hint", e.assignedTo)}>
+          <option value="">Nobody yet</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field id="is-cat" label="Type of incident">
+        <Select id="is-cat" name="category" defaultValue={v.category}>
+          <option value="">Not set</option>
+          {Object.entries(INCIDENT_CATEGORIES).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field id="is-rcc" label="Root cause type" hint="Used to compare causes across incidents.">
+        <Select id="is-rcc" name="rootCauseCategory" defaultValue={v.rootCauseCategory} aria-describedby="is-rcc-hint">
+          <option value="">Not set</option>
+          {Object.entries(ROOT_CAUSE_CATEGORIES).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
