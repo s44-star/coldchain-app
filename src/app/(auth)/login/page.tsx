@@ -22,8 +22,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
       </div>
       {params.error === "link" ? (
-        <Callout tone="warn" title="That link has expired or was already used">
-          Sign in below, or request a new link.
+        <Callout tone="warn" title="That link could not be used here">
+          It may have expired, been used already, or been opened in a different browser from the one you signed up in. If you
+          just confirmed a new account, your e-mail is confirmed: sign in below with that address.
         </Callout>
       ) : null}
       <LoginForm next={next} />
