@@ -15,8 +15,8 @@ const init = {} as FormState;
 
 /* ---------------------------------------------------------------- zones -- */
 
-export type ZoneValues = Record<"name" | "type" | "minTemp" | "maxTemp" | "minHumidity" | "maxHumidity" | "interval" | "alertDelay", string>;
-const EMPTY_ZONE: ZoneValues = { name: "", type: "refrigerated", minTemp: "2", maxTemp: "8", minHumidity: "", maxHumidity: "", interval: "5", alertDelay: "0" };
+export type ZoneValues = Record<"name" | "type" | "minTemp" | "maxTemp" | "minHumidity" | "maxHumidity" | "interval" | "alertDelay" | "doorMinutes", string>;
+const EMPTY_ZONE: ZoneValues = { name: "", type: "refrigerated", minTemp: "2", maxTemp: "8", minHumidity: "", maxHumidity: "", interval: "5", alertDelay: "0", doorMinutes: "10" };
 
 export function ZoneForm({ warehouseId, zoneId, initial }: { warehouseId?: string; zoneId?: string; initial?: ZoneValues }) {
   const [state, action] = useActionState(zoneId ? updateZone : createZone, init);
@@ -59,6 +59,7 @@ export function ZoneForm({ warehouseId, zoneId, initial }: { warehouseId?: strin
         {num("maxHumidity", "Maximum humidity (%RH)", "Optional.")}
         {num("interval", "Reading every (minutes)", "A sensor is flagged offline after missing two readings.")}
         {num("alertDelay", "Wait before alerting (minutes)", "0 alerts at once. For example 10 ignores door openings and defrost cycles shorter than 10 minutes.")}
+        {num("doorMinutes", "Door open alert after (minutes)", "Only for door sensors in this zone. Three times this long becomes critical.")}
       </div>
       <div>
         <SubmitButton pendingLabel="Saving">{zoneId ? "Save limits" : "Add zone"}</SubmitButton>

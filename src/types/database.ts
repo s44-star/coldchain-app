@@ -1777,6 +1777,9 @@ export type Database = {
           source: Database["public"]["Enums"]["reading_source"];
           quality: Database["public"]["Enums"]["reading_quality"];
           recorded_by: string | null;
+          door_open: boolean | null;
+          power_ok: boolean | null;
+          water_leak: boolean | null;
         };
         Insert: {
           id?: never;
@@ -1791,6 +1794,9 @@ export type Database = {
           source?: Database["public"]["Enums"]["reading_source"];
           quality?: Database["public"]["Enums"]["reading_quality"];
           recorded_by?: string | null;
+          door_open?: boolean | null;
+          power_ok?: boolean | null;
+          water_leak?: boolean | null;
         };
         Update: {
           id?: never;
@@ -1805,6 +1811,9 @@ export type Database = {
           source?: Database["public"]["Enums"]["reading_source"];
           quality?: Database["public"]["Enums"]["reading_quality"];
           recorded_by?: string | null;
+          door_open?: boolean | null;
+          power_ok?: boolean | null;
+          water_leak?: boolean | null;
         };
         Relationships: [
           {
@@ -2013,6 +2022,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           alert_delay_minutes: number;
+          door_alert_minutes: number;
         };
         Insert: {
           id?: string;
@@ -2032,6 +2042,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           alert_delay_minutes?: number;
+          door_alert_minutes?: number;
         };
         Update: {
           id?: string;
@@ -2051,6 +2062,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           alert_delay_minutes?: number;
+          door_alert_minutes?: number;
         };
         Relationships: [
           {
@@ -2431,7 +2443,7 @@ export type Database = {
       alert_event_type: "created" | "acknowledged" | "assigned" | "resolved" | "reopened" | "retriggered";
       alert_severity: "info" | "warning" | "critical";
       alert_status: "open" | "acknowledged" | "resolved";
-      alert_type: "temperature_high" | "temperature_low" | "humidity_high" | "humidity_low" | "missing_readings" | "sensor_offline" | "maintenance_due" | "maintenance_overdue" | "trend_warning";
+      alert_type: "temperature_high" | "temperature_low" | "humidity_high" | "humidity_low" | "missing_readings" | "sensor_offline" | "maintenance_due" | "maintenance_overdue" | "trend_warning" | "door_open" | "power_failure" | "water_leak";
       billing_interval: "monthly" | "annual";
       company_status: "trial" | "active" | "past_due" | "suspended" | "cancelled";
       delivery_status: "pending" | "sent" | "failed" | "provider_not_configured";
@@ -2450,7 +2462,7 @@ export type Database = {
       report_format: "csv" | "pdf";
       report_type: "temperature_log" | "alert_history" | "incident_report" | "maintenance_log" | "audit_trail" | "compliance_summary";
       sensor_status: "registered" | "active" | "offline" | "retired";
-      sensor_type: "temperature" | "humidity" | "temperature_humidity";
+      sensor_type: "temperature" | "humidity" | "temperature_humidity" | "door" | "power" | "water_leak" | "multi";
       subscription_status: "incomplete" | "trialing" | "active" | "past_due" | "paused" | "cancelled" | "expired";
       warehouse_status: "operational" | "limited" | "offline";
       warehouse_type: "cold_storage" | "distribution_center" | "pharmaceutical" | "food_processing" | "port_terminal" | "other";
@@ -2475,7 +2487,7 @@ export const Constants = {
       alert_event_type: ["created", "acknowledged", "assigned", "resolved", "reopened", "retriggered"],
       alert_severity: ["info", "warning", "critical"],
       alert_status: ["open", "acknowledged", "resolved"],
-      alert_type: ["temperature_high", "temperature_low", "humidity_high", "humidity_low", "missing_readings", "sensor_offline", "maintenance_due", "maintenance_overdue", "trend_warning"],
+      alert_type: ["temperature_high", "temperature_low", "humidity_high", "humidity_low", "missing_readings", "sensor_offline", "maintenance_due", "maintenance_overdue", "trend_warning", "door_open", "power_failure", "water_leak"],
       billing_interval: ["monthly", "annual"],
       company_status: ["trial", "active", "past_due", "suspended", "cancelled"],
       delivery_status: ["pending", "sent", "failed", "provider_not_configured"],
@@ -2494,7 +2506,7 @@ export const Constants = {
       report_format: ["csv", "pdf"],
       report_type: ["temperature_log", "alert_history", "incident_report", "maintenance_log", "audit_trail", "compliance_summary"],
       sensor_status: ["registered", "active", "offline", "retired"],
-      sensor_type: ["temperature", "humidity", "temperature_humidity"],
+      sensor_type: ["temperature", "humidity", "temperature_humidity", "door", "power", "water_leak", "multi"],
       subscription_status: ["incomplete", "trialing", "active", "past_due", "paused", "cancelled", "expired"],
       warehouse_status: ["operational", "limited", "offline"],
       warehouse_type: ["cold_storage", "distribution_center", "pharmaceutical", "food_processing", "port_terminal", "other"],

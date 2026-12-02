@@ -26,12 +26,27 @@ export default async function SensorPage({ params }: { params: Promise<{ id: str
   const { data: s } = await ctx.supabase.from("sensors").select("*").eq("id", id).maybeSingle();
   if (!s || s.company_id !== ctx.company.companyId) notFound();
 
-  const [{ data: warehouse }, { data: zones }, { data: keys }, { data: assignments }] = await Promise.all([
+  const [{ data: warehouse }, { data: zones }, { data: keys }, { data: assignments }, { data: lastState }] = await Promise.all([
     ctx.supabase.from("warehouses").select("id, name").eq("id", s.warehouse_id).single(),
     ctx.supabase.from("storage_zones").select("id, name").eq("warehouse_id", s.warehouse_id).is("archived_at", null).order("name"),
     ctx.supabase.from("sensor_api_keys").select("id, name, key_prefix, created_at, last_used_at, revoked_at").eq("sensor_id", id).order("created_at", { ascending: false }),
     ctx.supabase.from("warehouse_assignments").select("user_id").eq("warehouse_id", s.warehouse_id),
+    ctx.supabase
+      .from("sensor_readings")
+      .select("recorded_at, door_open, power_ok, water_leak, source")
+      .eq("sensor_id", id)
+      .or("door_open.not.is.null,power_ok.not.is.null,water_leak.not.is.null")
+      .order("recorded_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
+  const states = lastState
+    ? [
+        lastState.door_open === null ? null : { label: "Door", value: lastState.door_open ? "Open" : "Closed", bad: lastState.door_open },
+        lastState.power_ok === null ? null : { label: "Mains power", value: lastState.power_ok ? "On" : "Off", bad: !lastState.power_ok },
+        lastState.water_leak === null ? null : { label: "Water", value: lastState.water_leak ? "Detected" : "Dry", bad: lastState.water_leak },
+      ].filter((x): x is { label: string; value: string; bad: boolean } => x !== null)
+    : [];
 
   const canManage = can.editCompany(ctx.role) || (ctx.role === "warehouse_manager" && (assignments ?? []).some((a) => a.user_id === ctx.userId));
   const zone = (zones ?? []).find((z) => z.id === s.zone_id);
@@ -75,6 +90,18 @@ export default async function SensorPage({ params }: { params: Promise<{ id: str
               <p className="type-caption text-ink-muted">Last reading</p>
               <p className="type-small font-medium text-ink">{timeAgo(s.last_reading_at)}</p>
             </div>
+            {states.map((st) => (
+              <div key={st.label}>
+                <p className="type-caption text-ink-muted">{st.label}</p>
+                <p className="type-small font-medium text-ink">
+                  <Badge tone={st.bad ? "critical" : "ok"}>{st.value}</Badge>
+                  <span className="ml-2 type-caption text-ink-muted">
+                    {lastState?.source === "simulated" ? "simulated, " : ""}
+                    {timeAgo(lastState?.recorded_at ?? null)}
+                  </span>
+                </p>
+              </div>
+            ))}
           </PanelBody>
         </Panel>
 
@@ -139,7 +166,12 @@ Content-Type: application/json
 // or up to 500 buffered readings:
 { "readings": [
   { "recorded_at": "2026-11-25T14:35:00Z", "temperature_c": 4.2 }
-] }`}
+] }
+
+// on/off sensors, sent every interval as a heartbeat:
+{ "door_open": false }     // true = open
+{ "power_ok": true }       // false = no mains power
+{ "water_leak": false }    // true = water detected`}
                 </pre>
               </PanelBody>
             </Panel>

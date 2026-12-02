@@ -12,6 +12,9 @@ const reading = z.object({
   recorded_at: z.string().max(40).optional(),
   temperature_c: z.number().finite().nullable().optional(),
   humidity_pct: z.number().finite().nullable().optional(),
+  door_open: z.boolean().nullable().optional(),
+  power_ok: z.boolean().nullable().optional(),
+  water_leak: z.boolean().nullable().optional(),
 });
 const body = z.union([z.object({ readings: z.array(reading).min(1).max(500) }), reading]);
 
@@ -25,6 +28,7 @@ function json(data: unknown, status = 200) {
  *   Authorization: Bearer cco_live_…
  *   { "temperature_c": 4.2, "humidity_pct": 61 }                 one reading, timestamped now
  *   { "readings": [{ "recorded_at": "…Z", "temperature_c": 4.2 }] } up to 500 buffered readings
+ *   { "door_open": true } / { "power_ok": false } / { "water_leak": true }   on/off sensors (send every interval)
  */
 export async function POST(request: NextRequest) {
   if (!isServerEnvConfigured()) return json({ error: "Service not configured" }, 503);
@@ -62,6 +66,9 @@ export async function POST(request: NextRequest) {
     recorded_at: r.recorded_at ?? now,
     temperature_c: r.temperature_c ?? null,
     humidity_pct: r.humidity_pct ?? null,
+    door_open: r.door_open ?? null,
+    power_ok: r.power_ok ?? null,
+    water_leak: r.water_leak ?? null,
   }));
 
   const { data: result, error } = await admin.rpc("ingest_readings", {

@@ -20,6 +20,7 @@ declare -A STAGES=(
   [stage-9]="$(echo "${M}"/0021_*.sql)"
   [stage-10]="$(echo "${M}"/0022_*.sql)"
   [stage-11]="$(echo "${M}"/0023_*.sql)"
+  [stage-12]="$(echo "${M}"/0024_*.sql)"
 )
 
 build() {
