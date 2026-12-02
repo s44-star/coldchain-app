@@ -25,6 +25,8 @@ const zoneSchema = z
     interval: z.coerce.number().int().min(1, "At least 1 minute").max(1440, "At most 1440 minutes"),
     alertDelay: z.coerce.number().int("Whole minutes only").min(0, "0 or more").max(120, "At most 120 minutes"),
     doorMinutes: z.coerce.number().int("Whole minutes only").min(1, "At least 1 minute").max(240, "At most 240 minutes"),
+    doorOpenings: z.coerce.number().int("Whole number only").min(0, "0 or more").max(500, "At most 500"),
+    doorWindow: z.coerce.number().int("Whole minutes only").min(5, "At least 5 minutes").max(1440, "At most 1440 minutes"),
   })
   .refine((d) => d.minTemp === null || d.maxTemp === null || d.minTemp < d.maxTemp, {
     path: ["maxTemp"],
@@ -35,7 +37,7 @@ const zoneSchema = z
     message: "Maximum must be higher than the minimum",
   });
 
-const FIELDS = ["name", "type", "minTemp", "maxTemp", "minHumidity", "maxHumidity", "interval", "alertDelay", "doorMinutes"];
+const FIELDS = ["name", "type", "minTemp", "maxTemp", "minHumidity", "maxHumidity", "interval", "alertDelay", "doorMinutes", "doorOpenings", "doorWindow"];
 
 function row(d: z.infer<typeof zoneSchema>) {
   return {
@@ -48,6 +50,8 @@ function row(d: z.infer<typeof zoneSchema>) {
     monitoring_interval_minutes: d.interval,
     alert_delay_minutes: d.alertDelay,
     door_alert_minutes: d.doorMinutes,
+    door_openings_limit: d.doorOpenings,
+    door_openings_window_minutes: d.doorWindow,
   };
 }
 

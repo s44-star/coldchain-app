@@ -135,3 +135,69 @@ export async function simulateReadings(_prev: FormState, formData: FormData): Pr
       : `${result.accepted ?? 0} simulated readings added for the last 24 hours.`,
   };
 }
+
+const calibrationSchema = z
+  .object({
+    sensorId: z.string().uuid(),
+    calibratedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the calibration date"),
+    technician: z.string().trim().min(2, "Enter who calibrated it").max(120),
+    reference: z.string().trim().max(200),
+    tempOffset: z.coerce.number().min(-10, "Between -10 and 10 °C").max(10, "Between -10 and 10 °C"),
+    humidityOffset: z.coerce.number().min(-20, "Between -20 and 20 %RH").max(20, "Between -20 and 20 %RH"),
+    nextDue: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
+    notes: z.string().trim().max(2000),
+    certificatePath: z.string().max(400),
+  })
+  .refine((d) => !d.nextDue || d.nextDue > d.calibratedOn, { message: "The next due date must be after the calibration date", path: ["nextDue"] });
+
+const CERT_SIGNATURES: Record<string, number[]> = {
+  "application/pdf": [0x25, 0x50, 0x44, 0x46],
+  "image/jpeg": [0xff, 0xd8, 0xff],
+  "image/png": [0x89, 0x50, 0x4e, 0x47],
+};
+
+/** Records a calibration; the newest record sets the sensor's offsets and due date. */
+export async function recordCalibration(input: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await getAppContext();
+  const parsed = calibrationSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the details." };
+  const d = parsed.data;
+
+  const { data: sensor } = await ctx.supabase.from("sensors").select("id, warehouse_id, company_id").eq("id", d.sensorId).maybeSingle();
+  if (!sensor || sensor.company_id !== ctx.company.companyId) return { ok: false, error: "Sensor not found." };
+
+  let certificatePath: string | null = null;
+  if (d.certificatePath) {
+    const prefix = `${sensor.company_id}/${sensor.id}/`;
+    if (!d.certificatePath.startsWith(prefix) || d.certificatePath.includes("..")) return { ok: false, error: "Invalid file location." };
+    const bucket = ctx.supabase.storage.from("calibration-certificates");
+    const { data: blob } = await bucket.download(d.certificatePath);
+    const head = blob ? new Uint8Array(await blob.slice(0, 8).arrayBuffer()) : new Uint8Array();
+    const ok = blob && blob.size <= 10 * 1024 * 1024 && Object.values(CERT_SIGNATURES).some((sig) => sig.every((b, i) => head[i] === b));
+    if (!ok) {
+      await bucket.remove([d.certificatePath]);
+      return { ok: false, error: "The certificate must be a PDF, JPEG or PNG up to 10 MB." };
+    }
+    certificatePath = d.certificatePath;
+  }
+
+  const { error } = await ctx.supabase.from("sensor_calibrations").insert({
+    company_id: sensor.company_id,
+    warehouse_id: sensor.warehouse_id,
+    sensor_id: sensor.id,
+    calibrated_on: d.calibratedOn,
+    technician: d.technician,
+    reference_instrument: d.reference || null,
+    temp_offset_c: d.tempOffset,
+    humidity_offset_pct: d.humidityOffset,
+    next_due_on: d.nextDue || null,
+    notes: d.notes || null,
+    certificate_path: certificatePath,
+  });
+  if (error) {
+    console.error("calibration insert failed", error.code, error.message);
+    return { ok: false, error: error.code === "42501" ? "Only managers of this warehouse can record calibrations." : "Could not save the calibration." };
+  }
+  revalidatePath(`/app/sensors/${sensor.id}`);
+  return { ok: true };
+}

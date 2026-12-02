@@ -38,4 +38,5 @@ export const ALERT_TYPES: Record<string, string> = {
   door_open: "Door left open",
   power_failure: "Power failure",
   water_leak: "Water detected",
+  door_repeated: "Door opened too often",
 };

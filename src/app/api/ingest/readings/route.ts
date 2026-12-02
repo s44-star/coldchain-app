@@ -15,6 +15,9 @@ const reading = z.object({
   door_open: z.boolean().nullable().optional(),
   power_ok: z.boolean().nullable().optional(),
   water_leak: z.boolean().nullable().optional(),
+  battery_pct: z.number().finite().min(0).max(100).optional(),
+  rssi_dbm: z.number().int().min(-150).max(0).optional(),
+  firmware: z.string().max(50).optional(),
 });
 const body = z.union([z.object({ readings: z.array(reading).min(1).max(500) }), reading]);
 
@@ -29,6 +32,7 @@ function json(data: unknown, status = 200) {
  *   { "temperature_c": 4.2, "humidity_pct": 61 }                 one reading, timestamped now
  *   { "readings": [{ "recorded_at": "…Z", "temperature_c": 4.2 }] } up to 500 buffered readings
  *   { "door_open": true } / { "power_ok": false } / { "water_leak": true }   on/off sensors (send every interval)
+ *   optional device health with any reading: "battery_pct", "rssi_dbm", "firmware"
  */
 export async function POST(request: NextRequest) {
   if (!isServerEnvConfigured()) return json({ error: "Service not configured" }, 503);
@@ -69,6 +73,9 @@ export async function POST(request: NextRequest) {
     door_open: r.door_open ?? null,
     power_ok: r.power_ok ?? null,
     water_leak: r.water_leak ?? null,
+    ...(r.battery_pct !== undefined ? { battery_pct: r.battery_pct } : {}),
+    ...(r.rssi_dbm !== undefined ? { rssi_dbm: r.rssi_dbm } : {}),
+    ...(r.firmware !== undefined ? { firmware: r.firmware } : {}),
   }));
 
   const { data: result, error } = await admin.rpc("ingest_readings", {
