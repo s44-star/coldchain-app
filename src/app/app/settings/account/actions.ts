@@ -30,6 +30,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
       phone: parsed.data.phone,
       email_alerts: formData.get("emailAlerts") === "on",
       daily_summary: formData.get("dailySummary") === "on",
+      weekly_summary: formData.get("weeklySummary") === "on",
       phone_alert_channel: (["off", "sms", "whatsapp"] as const).find((c) => c === formData.get("phoneChannel")) ?? "whatsapp",
     })
     .eq("id", ctx.userId);

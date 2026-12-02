@@ -13,6 +13,7 @@ const NAV = [
   { href: "/admin/payments", label: "Payments" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/activity", label: "Activity" },
+  { href: "/admin/automation", label: "Automation log" },
   { href: "/admin/settings", label: "Settings" },
   { href: "/app", label: "Back to the app" },
 ];

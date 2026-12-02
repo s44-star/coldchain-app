@@ -54,6 +54,13 @@ Plan chalu, invoice ban jayega. Pehle bank me paisa aaya hai, check kar lena (ye
 - **Zone ka "Wait before alerting":** zone kholo → limits → jaise `10` daalo. Door khulne ka 2-5 minute ka spike alert nahi banega.
 - **Escalation:** Company page → "Alerts and automation" → minutes (default 15). Koi alert acknowledge na kare to owner/admin ko dobara email + phone.
 - **Daily summary:** roz 08:00 baje email (owner, admin, manager). Wahi page pe on/off.
+- **Escalation 2:** 60 min tak koi acknowledge na kare → poori team (viewer chhod ke).
+- **Automatic incident:** critical alert 30 min tak resolve na ho → incident apne aap khulta hai.
+- **Early warning:** temperature dheere-dheere limit ki taraf badh raha ho → limit cross hone se pehle "heading above" alert.
+- **Maintenance reminder:** due date se 2 din pehle. Task complete → alert apne aap band.
+- **Weekly summary:** har Monday 08:00.
+- **Automation log:** `/admin/automation` — har 5 minute ki jaanch kab chali, kya kiya, koi error.
+- Sab settings: Company → "Alerts and automation".
 - **SMS / WhatsApp chalu karna (Twilio):**
   1. twilio.com pe account → Console me **Account SID** aur **Auth Token**.
   2. SMS: ek number kharido (ya Messaging Service). India me SMS ke liye **DLT registration** zaroori hai

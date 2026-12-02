@@ -30,4 +30,5 @@ export const ALERT_TYPES: Record<string, string> = {
   sensor_offline: "Sensor offline",
   maintenance_due: "Maintenance due",
   maintenance_overdue: "Maintenance overdue",
+  trend_warning: "Early warning (trend)",
 };
