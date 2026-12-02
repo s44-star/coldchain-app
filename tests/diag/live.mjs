@@ -34,11 +34,12 @@ await step("signup + company", async () => {
 });
 await step("automation settings", async () => {
   await page.goto(`${BASE}/app/settings/company`); await settle();
-  await page.getByLabel("Escalation 1: alert owners and admins again after").fill("5");
-  await page.getByLabel("Escalation 2: alert the whole team after").fill("4");
+  await page.getByLabel("Escalation 1: alert owners and admins again after").fill("20");
+  await page.getByLabel("Escalation 2: alert the whole team after").fill("15");
   await page.getByRole("button", { name: "Save alert settings" }).click();
   await page.getByText("The second escalation must come after the first").waitFor({ timeout: 15000 });
   log("validation", "level 2 before level 1 refused");
+  await page.getByLabel("Escalation 1: alert owners and admins again after").fill("5");
   await page.getByLabel("Escalation 2: alert the whole team after").fill("10");
   await page.getByLabel("Open an incident automatically for a critical alert unresolved after").fill("5");
   await page.getByRole("button", { name: "Save alert settings" }).click();
@@ -114,7 +115,8 @@ await step("escalations and automatic incident (up to 17 min)", async () => {
 await step("alert page shows escalation", async () => {
   await page.goto(`${BASE}/app/alerts`); await settle();
   await page.getByRole("link", { name: /Chiller A above 8/ }).first().click(); await settle();
-  log("alert header", (await mainText()).match(/Escalated to[^.]*\./)?.[0] ?? "(no escalation line)");
+  log("alert url", page.url().replace(BASE, ""));
+  log("alert header", (await mainText()).slice(0, 400));
 });
 await browser.close();
 log("PROBLEMS", problems.length);
