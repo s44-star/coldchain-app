@@ -13,6 +13,7 @@ export function ProfileForm({
   emailAlerts,
   dailySummary,
   weeklySummary,
+  monthlyReport,
   phoneChannel,
 }: {
   fullName: string;
@@ -21,6 +22,7 @@ export function ProfileForm({
   emailAlerts: boolean;
   dailySummary: boolean;
   weeklySummary: boolean;
+  monthlyReport: boolean;
   phoneChannel: string;
 }) {
   const [state, action] = useActionState(updateProfile, {} as FormState);
@@ -78,6 +80,13 @@ export function ProfileForm({
         <span>
           Weekly summary e-mail
           <span className="block type-caption text-ink-muted">Mondays at 08:00: the past week per zone, alerts, incidents and maintenance.</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 type-small text-ink">
+        <input type="checkbox" name="monthlyReport" defaultChecked={monthlyReport} className="mt-0.5 size-4 accent-[var(--primary)]" />
+        <span>
+          Monthly compliance report e-mail
+          <span className="block type-caption text-ink-muted">On the 1st: last month per warehouse, for audits.</span>
         </span>
       </label>
       <div>

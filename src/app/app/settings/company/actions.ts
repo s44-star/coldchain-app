@@ -62,6 +62,7 @@ const automationSchema = z
     escalationLevel2Minutes: minutes("Second escalation", 10, 720),
     autoIncidentMinutes: minutes("Automatic incident", 5, 1440),
     reminderDays: z.coerce.number().int("Reminder: whole days only").min(0, "Reminder: 0 to 30 days").max(30, "Reminder: 0 to 30 days"),
+    incidentHours: z.coerce.number().int("Incident escalation: whole hours only").min(0, "Incident escalation: 0 to 168 hours").max(168, "Incident escalation: 0 to 168 hours"),
   })
   .refine((d) => d.escalationLevel2Minutes === 0 || d.escalationLevel2Minutes > d.escalationMinutes, {
     message: "The second escalation must come after the first",
@@ -73,7 +74,7 @@ export async function updateAutomation(_prev: FormState, formData: FormData): Pr
   if (!can.editCompany(ctx.role)) return { error: "Only the owner or an admin can change alert settings." };
   const parsed = automationSchema.safeParse(
     Object.fromEntries(
-      ["escalationMinutes", "escalationLevel2Minutes", "autoIncidentMinutes", "reminderDays"].map((k) => [k, String(formData.get(k) ?? "")]),
+      ["escalationMinutes", "escalationLevel2Minutes", "autoIncidentMinutes", "reminderDays", "incidentHours"].map((k) => [k, String(formData.get(k) ?? "")]),
     ),
   );
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the values." };
@@ -85,6 +86,8 @@ export async function updateAutomation(_prev: FormState, formData: FormData): Pr
       escalation_level2_minutes: parsed.data.escalationLevel2Minutes,
       auto_incident_minutes: parsed.data.autoIncidentMinutes,
       maintenance_reminder_days: parsed.data.reminderDays,
+      incident_escalation_hours: parsed.data.incidentHours,
+      monthly_report: formData.get("monthlyReport") === "on",
       phone_alerts: formData.get("phoneAlerts") === "on",
       trend_warnings: formData.get("trendWarnings") === "on",
       route_alerts_by_warehouse: formData.get("routeAlertsByWarehouse") === "on",

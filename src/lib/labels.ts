@@ -40,3 +40,27 @@ export const ALERT_TYPES: Record<string, string> = {
   water_leak: "Water detected",
   door_repeated: "Door opened too often",
 };
+
+export const INCIDENT_CATEGORIES: Record<string, string> = {
+  temperature_excursion: "Temperature excursion",
+  humidity_excursion: "Humidity excursion",
+  power_failure: "Power failure",
+  equipment_failure: "Equipment failure",
+  door_left_open: "Door left open",
+  sensor_fault: "Sensor fault",
+  water_leak: "Water leak",
+  handling_error: "Handling error",
+  pest_or_hygiene: "Pest or hygiene",
+  other: "Other",
+};
+
+export const ROOT_CAUSE_CATEGORIES: Record<string, string> = {
+  equipment: "Equipment",
+  power_supply: "Power supply",
+  people: "People or training",
+  process: "Process or procedure",
+  environment: "Weather or environment",
+  supplier: "Supplier or transport",
+  sensor_or_data: "Sensor or data",
+  unknown: "Not yet known",
+};

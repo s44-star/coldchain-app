@@ -44,6 +44,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               emailAlerts={ctx.profile?.email_alerts ?? true}
               dailySummary={ctx.profile?.daily_summary ?? true}
               weeklySummary={ctx.profile?.weekly_summary ?? true}
+              monthlyReport={ctx.profile?.monthly_report ?? true}
               phoneChannel={ctx.profile?.phone_alert_channel ?? "whatsapp"}
             />
           </PanelBody>

@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import type { AppContext } from "@/lib/auth/context";
 import { formatDateTime } from "@/lib/format";
-import { ALERT_TYPES } from "@/lib/labels";
+import { ALERT_TYPES, INCIDENT_CATEGORIES, ROOT_CAUSE_CATEGORIES } from "@/lib/labels";
 
 export const REPORTS = {
   temperature_log: "Temperature log",
@@ -12,6 +12,7 @@ export const REPORTS = {
   incident_report: "Incident report",
   maintenance_log: "Maintenance log",
   door_activity: "Door activity",
+  maintenance_performance: "Maintenance performance",
   audit_trail: "Audit trail",
 } as const;
 export type ReportType = keyof typeof REPORTS;
@@ -159,7 +160,7 @@ export async function buildReport(ctx: AppContext, q: ReportQuery): Promise<Repo
     const { rows, truncated } = await all((from, to) =>
       sb
         .from("incidents")
-        .select("occurred_at, zone_id, title, severity, status, description, root_cause, corrective_action, resolution, resolved_at")
+        .select("occurred_at, zone_id, title, severity, status, category, root_cause_category, description, root_cause, corrective_action, resolution, resolved_at")
         .eq("warehouse_id", q.warehouse)
         .gte("occurred_at", start)
         .lt("occurred_at", end)
@@ -169,9 +170,11 @@ export async function buildReport(ctx: AppContext, q: ReportQuery): Promise<Repo
     return {
       ...base,
       truncated,
-      columns: [`Occurred (${tz})`, "Zone", "Incident", "Severity", "Status", "Description", "Root cause", "Corrective action", "Resolution", "Resolved"],
+      columns: [`Occurred (${tz})`, "Zone", "Incident", "Type", "Severity", "Status", "Root cause type", "Description", "Root cause", "Corrective action", "Resolution", "Resolved"],
       rows: rows.map((r) => [
-        t(r.occurred_at), r.zone_id ? (zone.get(r.zone_id)?.name ?? "") : "", r.title, r.severity, r.status,
+        t(r.occurred_at), r.zone_id ? (zone.get(r.zone_id)?.name ?? "") : "", r.title,
+        r.category ? (INCIDENT_CATEGORIES[r.category] ?? r.category) : "", r.severity, r.status,
+        r.root_cause_category ? (ROOT_CAUSE_CATEGORIES[r.root_cause_category] ?? r.root_cause_category) : "",
         r.description, r.root_cause, r.corrective_action, r.resolution, t(r.resolved_at),
       ]),
     };
@@ -202,6 +205,17 @@ export async function buildReport(ctx: AppContext, q: ReportQuery): Promise<Repo
           r.result, "", "", [r.findings, r.corrective_action].filter(Boolean).join(" / "),
         ]),
       ],
+    };
+  }
+
+  if (q.type === "maintenance_performance") {
+    const { data, error } = await sb.rpc("maintenance_performance", { p_from: start, p_to: end, p_warehouse: q.warehouse });
+    if (error) console.error("maintenance performance failed", error.message);
+    return {
+      ...base,
+      truncated: false,
+      columns: ["Equipment", "Tasks due", "Done", "Done %", "On time", "On time %", "Still open", "Average delay (hours)"],
+      rows: (data ?? []).map((r) => [r.equipment_name, r.due, r.completed, r.completion_pct, r.on_time, r.on_time_pct, r.still_open, r.avg_delay_hours]),
     };
   }
 

@@ -6,6 +6,7 @@ import { IncidentStatusBadge, SeverityBadge } from "@/components/status";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { getAppContext } from "@/lib/auth/context";
 import { formatDateTime } from "@/lib/format";
+import { INCIDENT_CATEGORIES, ROOT_CAUSE_CATEGORIES } from "@/lib/labels";
 import { AttachmentUpload, CommentForm, IncidentStatusForm } from "../forms";
 
 export const metadata: Metadata = { title: "Incident" };
@@ -31,7 +32,12 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
     inc.zone_id ? ctx.supabase.from("storage_zones").select("id, name").eq("id", inc.zone_id).single() : Promise.resolve({ data: null }),
   ]);
 
-  const authorIds = [...new Set([...(updates ?? []).map((u) => u.author_id), inc.reported_by].filter((x): x is string => !!x))];
+  const { data: members } = await ctx.supabase.from("company_members").select("user_id, role").eq("company_id", ctx.company.companyId).neq("role", "viewer");
+  const authorIds = [
+    ...new Set(
+      [...(updates ?? []).map((u) => u.author_id), inc.reported_by, inc.assigned_to, ...(members ?? []).map((m) => m.user_id)].filter((x): x is string => !!x),
+    ),
+  ];
   const [{ data: people }, signed] = await Promise.all([
     authorIds.length ? ctx.supabase.from("profiles").select("id, full_name, email").in("id", authorIds) : Promise.resolve({ data: [] }),
     files?.length
@@ -135,7 +141,10 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         </div>
 
         <Panel className="self-start">
-          <PanelHeader title="Investigation" />
+          <PanelHeader
+            title="Investigation"
+            description={inc.assigned_to ? `Assigned to ${who(inc.assigned_to)}.` : "Not assigned yet."}
+          />
           <PanelBody>
             {canEdit ? (
               <IncidentStatusForm
@@ -145,11 +154,18 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
                   rootCause: inc.root_cause ?? "",
                   correctiveAction: inc.corrective_action ?? "",
                   resolution: inc.resolution ?? "",
+                  category: inc.category ?? "",
+                  rootCauseCategory: inc.root_cause_category ?? "",
+                  assignedTo: inc.assigned_to ?? "",
                 }}
+                people={(members ?? []).map((m) => ({ id: m.user_id, name: who(m.user_id) }))}
               />
             ) : (
               <dl className="grid gap-3 type-small">
                 {[
+                  ["Assigned to", inc.assigned_to ? who(inc.assigned_to) : null],
+                  ["Type of incident", inc.category ? INCIDENT_CATEGORIES[inc.category] : null],
+                  ["Root cause type", inc.root_cause_category ? ROOT_CAUSE_CATEGORIES[inc.root_cause_category] : null],
                   ["Root cause", inc.root_cause],
                   ["Corrective action", inc.corrective_action],
                   ["Resolution", inc.resolution],

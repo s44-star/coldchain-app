@@ -19,7 +19,7 @@ import { countryName } from "@/lib/countries";
 import { WAREHOUSE_TYPES } from "@/lib/labels";
 import { latestReadingsByZone, timeAgo } from "@/lib/monitoring";
 import { SensorForm, ZoneForm } from "../../monitoring-forms";
-import { addAlertRecipient, archiveWarehouse, assignManager, removeAlertRecipient, unassignManager, updateWarehouseEscalation } from "../actions";
+import { addAlertRecipient, archiveWarehouse, assignManager, removeAlertRecipient, unassignManager, updateIncidentOwner, updateWarehouseEscalation } from "../actions";
 import { WarehouseForm } from "../warehouse-form";
 
 export const metadata: Metadata = { title: "Warehouse" };
@@ -48,8 +48,9 @@ export default async function WarehousePage({ params }: { params: Promise<{ id: 
 
   const managerIds = (members ?? []).filter((m) => m.role === "warehouse_manager").map((m) => m.user_id);
   const teamCandidateIds = (members ?? []).filter((m) => m.role === "warehouse_manager" || m.role === "operator").map((m) => m.user_id);
-  const { data: people } = teamCandidateIds.length
-    ? await ctx.supabase.from("profiles").select("id, full_name, email").in("id", teamCandidateIds)
+  const ownerCandidateIds = (members ?? []).filter((m) => m.role !== "viewer").map((m) => m.user_id);
+  const { data: people } = ownerCandidateIds.length
+    ? await ctx.supabase.from("profiles").select("id, full_name, email").in("id", ownerCandidateIds)
     : { data: [] };
   const teamIds = new Set((alertTeam ?? []).map((t) => t.user_id));
   const roleOf = (uid: string) => (members ?? []).find((m) => m.user_id === uid)?.role;
@@ -253,6 +254,26 @@ export default async function WarehousePage({ params }: { params: Promise<{ id: 
                   </ActionForm>
                 ) : null}
 
+                <ActionForm action={updateIncidentOwner} hidden={{ warehouseId: id }} className="grid gap-2 border-t border-line pt-4">
+                  <label htmlFor="incident-owner" className="type-small font-medium text-ink">
+                    Incident owner
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select id="incident-owner" name="userId" defaultValue={w.incident_owner ?? ""} className="w-64">
+                      <option value="">Nobody (incidents start unassigned)</option>
+                      {ownerCandidateIds.map((uid) => (
+                        <option key={uid} value={uid}>
+                          {personName(uid)} ({ROLE_SHORT[roleOf(uid) ?? ""] ?? "Member"})
+                        </option>
+                      ))}
+                    </Select>
+                    <SubmitButton size="sm" variant="secondary" pendingLabel="Saving">
+                      Save owner
+                    </SubmitButton>
+                  </div>
+                  <p className="type-caption text-ink-muted">New incidents in this warehouse are assigned to this person and they are e-mailed. Anyone can reassign an incident later.</p>
+                </ActionForm>
+
                 <ActionForm action={updateWarehouseEscalation} hidden={{ warehouseId: id }} className="grid items-stretch gap-3 border-t border-line pt-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <label htmlFor="esc-one" className="type-small font-medium text-ink">
@@ -311,3 +332,5 @@ export default async function WarehousePage({ params }: { params: Promise<{ id: 
     </>
   );
 }
+
+const ROLE_SHORT: Record<string, string> = { owner: "Owner", admin: "Admin", warehouse_manager: "Manager", operator: "Operator" };

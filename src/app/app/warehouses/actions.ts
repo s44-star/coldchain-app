@@ -186,3 +186,20 @@ export async function updateWarehouseEscalation(_prev: FormState, formData: Form
   revalidatePath(`/app/warehouses/${warehouseId}`);
   return { ok: true, message: "Escalation times saved." };
 }
+
+/** Default assignee for new incidents in a warehouse (owners and admins). */
+export async function updateIncidentOwner(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await getAppContext();
+  const warehouseId = String(formData.get("warehouseId"));
+  const raw = String(formData.get("userId") ?? "");
+  const userId = raw === "" ? null : z.uuid().safeParse(raw).success ? raw : undefined;
+  if (userId === undefined) return { error: "Choose a person." };
+  if (userId) {
+    const { data: m } = await ctx.supabase.from("company_members").select("role").eq("company_id", ctx.company.companyId).eq("user_id", userId).maybeSingle();
+    if (!m || m.role === "viewer") return { error: "Choose someone who can work on incidents (not a viewer)." };
+  }
+  const { data, error } = await ctx.supabase.from("warehouses").update({ incident_owner: userId }).eq("id", warehouseId).select("id");
+  if (error || !data?.length) return { error: "Only the owner or an admin can choose the incident owner." };
+  revalidatePath(`/app/warehouses/${warehouseId}`);
+  return { ok: true, message: userId ? "Incident owner saved." : "New incidents will start unassigned." };
+}
