@@ -61,7 +61,9 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
                 </Link>
               </>
             ) : null}
-            {`. Reported by ${who(inc.reported_by)}, ${formatDateTime(inc.occurred_at, tz)}.`}
+            {inc.created_automatically
+              ? `. Opened automatically by ColdChain OS, ${formatDateTime(inc.occurred_at, tz)}.`
+              : `. Reported by ${who(inc.reported_by)}, ${formatDateTime(inc.occurred_at, tz)}.`}
           </>
         }
         actions={

@@ -96,6 +96,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           escalated_at: string | null;
+          escalation_level: number;
         };
         Insert: {
           id?: string;
@@ -125,6 +126,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           escalated_at?: string | null;
+          escalation_level?: number;
         };
         Update: {
           id?: string;
@@ -154,6 +156,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           escalated_at?: string | null;
+          escalation_level?: number;
         };
         Relationships: [
           {
@@ -306,6 +309,36 @@ export type Database = {
           },
         ];
       };
+      automation_runs: {
+        Row: {
+          id: number;
+          job: string;
+          started_at: string;
+          finished_at: string;
+          status: string;
+          result: Json;
+          error: string | null;
+        };
+        Insert: {
+          id?: never;
+          job: string;
+          started_at: string;
+          finished_at: string;
+          status: string;
+          result?: Json;
+          error?: string | null;
+        };
+        Update: {
+          id?: never;
+          job?: string;
+          started_at?: string;
+          finished_at?: string;
+          status?: string;
+          result?: Json;
+          error?: string | null;
+        };
+        Relationships: [];
+      };
       companies: {
         Row: {
           id: string;
@@ -331,6 +364,12 @@ export type Database = {
           phone_alerts: boolean;
           daily_summary: boolean;
           daily_summary_sent_on: string | null;
+          escalation_level2_minutes: number;
+          auto_incident_minutes: number;
+          trend_warnings: boolean;
+          maintenance_reminder_days: number;
+          weekly_summary: boolean;
+          weekly_summary_sent_on: string | null;
         };
         Insert: {
           id?: string;
@@ -356,6 +395,12 @@ export type Database = {
           phone_alerts?: boolean;
           daily_summary?: boolean;
           daily_summary_sent_on?: string | null;
+          escalation_level2_minutes?: number;
+          auto_incident_minutes?: number;
+          trend_warnings?: boolean;
+          maintenance_reminder_days?: number;
+          weekly_summary?: boolean;
+          weekly_summary_sent_on?: string | null;
         };
         Update: {
           id?: string;
@@ -381,6 +426,12 @@ export type Database = {
           phone_alerts?: boolean;
           daily_summary?: boolean;
           daily_summary_sent_on?: string | null;
+          escalation_level2_minutes?: number;
+          auto_incident_minutes?: number;
+          trend_warnings?: boolean;
+          maintenance_reminder_days?: number;
+          weekly_summary?: boolean;
+          weekly_summary_sent_on?: string | null;
         };
         Relationships: [
           {
@@ -782,6 +833,7 @@ export type Database = {
           closed_at: string | null;
           created_at: string;
           updated_at: string;
+          created_automatically: boolean;
         };
         Insert: {
           id?: string;
@@ -803,6 +855,7 @@ export type Database = {
           closed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          created_automatically?: boolean;
         };
         Update: {
           id?: string;
@@ -824,6 +877,7 @@ export type Database = {
           closed_at?: string | null;
           created_at?: string;
           updated_at?: string;
+          created_automatically?: boolean;
         };
         Relationships: [
           {
@@ -1486,6 +1540,7 @@ export type Database = {
           email_alerts: boolean;
           phone_alert_channel: string;
           daily_summary: boolean;
+          weekly_summary: boolean;
         };
         Insert: {
           id: string;
@@ -1500,6 +1555,7 @@ export type Database = {
           email_alerts?: boolean;
           phone_alert_channel?: string;
           daily_summary?: boolean;
+          weekly_summary?: boolean;
         };
         Update: {
           id?: string;
@@ -1514,6 +1570,7 @@ export type Database = {
           email_alerts?: boolean;
           phone_alert_channel?: string;
           daily_summary?: boolean;
+          weekly_summary?: boolean;
         };
         Relationships: [];
       };
@@ -2374,7 +2431,7 @@ export type Database = {
       alert_event_type: "created" | "acknowledged" | "assigned" | "resolved" | "reopened" | "retriggered";
       alert_severity: "info" | "warning" | "critical";
       alert_status: "open" | "acknowledged" | "resolved";
-      alert_type: "temperature_high" | "temperature_low" | "humidity_high" | "humidity_low" | "missing_readings" | "sensor_offline" | "maintenance_due" | "maintenance_overdue";
+      alert_type: "temperature_high" | "temperature_low" | "humidity_high" | "humidity_low" | "missing_readings" | "sensor_offline" | "maintenance_due" | "maintenance_overdue" | "trend_warning";
       billing_interval: "monthly" | "annual";
       company_status: "trial" | "active" | "past_due" | "suspended" | "cancelled";
       delivery_status: "pending" | "sent" | "failed" | "provider_not_configured";
@@ -2418,7 +2475,7 @@ export const Constants = {
       alert_event_type: ["created", "acknowledged", "assigned", "resolved", "reopened", "retriggered"],
       alert_severity: ["info", "warning", "critical"],
       alert_status: ["open", "acknowledged", "resolved"],
-      alert_type: ["temperature_high", "temperature_low", "humidity_high", "humidity_low", "missing_readings", "sensor_offline", "maintenance_due", "maintenance_overdue"],
+      alert_type: ["temperature_high", "temperature_low", "humidity_high", "humidity_low", "missing_readings", "sensor_offline", "maintenance_due", "maintenance_overdue", "trend_warning"],
       billing_interval: ["monthly", "annual"],
       company_status: ["trial", "active", "past_due", "suspended", "cancelled"],
       delivery_status: ["pending", "sent", "failed", "provider_not_configured"],

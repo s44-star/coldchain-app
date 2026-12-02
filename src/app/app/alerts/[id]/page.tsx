@@ -58,6 +58,9 @@ export default async function AlertPage({ params }: { params: Promise<{ id: stri
               </>
             ) : null}
             {`. ${ALERT_TYPES[a.type]}.`}
+            {a.escalation_level > 0
+              ? ` Escalated to ${a.escalation_level === 2 ? "the whole team" : "owners and admins"} because nobody acknowledged it.`
+              : ""}
           </>
         }
         actions={

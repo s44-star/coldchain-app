@@ -21,6 +21,7 @@ export default async function AccountPage() {
               phone={ctx.profile?.phone ?? ""}
               emailAlerts={ctx.profile?.email_alerts ?? true}
               dailySummary={ctx.profile?.daily_summary ?? true}
+              weeklySummary={ctx.profile?.weekly_summary ?? true}
               phoneChannel={ctx.profile?.phone_alert_channel ?? "whatsapp"}
             />
           </PanelBody>

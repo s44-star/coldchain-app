@@ -22,10 +22,11 @@ function splitBody(body: string): { message: string; link: string } {
 export function renderAlertEmail(subject: string, body: string): { text: string; html: string } {
   const { message, link } = splitBody(body);
   const isSummary = link.endsWith("/app/reports");
-  const kicker = isSummary ? "ColdChain OS daily summary" : "ColdChain OS alert";
-  const button = isSummary ? "Open reports" : "Open the alert";
+  const isIncident = link.includes("/app/incidents/");
+  const kicker = isSummary ? "ColdChain OS summary" : isIncident ? "ColdChain OS incident" : "ColdChain OS alert";
+  const button = isSummary ? "Open reports" : isIncident ? "Open the incident" : "Open the alert";
   const footer = isSummary
-    ? "You receive this because you manage a ColdChain OS team. Turn the daily summary off under Your account."
+    ? "You receive this because you manage a ColdChain OS team. Turn summaries off under Your account."
     : "You receive this because you are on a ColdChain OS team. Turn alert e-mails off under Your account.";
   const text = `${subject}\n\n${message}\n\n${button}: ${link}\n\n${footer}`;
   const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f5f7f8;font-family:Arial,Helvetica,sans-serif;color:#10202b">

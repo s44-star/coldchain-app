@@ -50,26 +50,45 @@ export async function updateCompany(_prev: FormState, formData: FormData): Promi
   return { ok: true, message: "Company details saved.", values };
 }
 
-const automationSchema = z.object({
-  escalationMinutes: z.coerce
+const minutes = (label: string, min: number, max: number) =>
+  z.coerce
     .number()
-    .int("Whole minutes only")
-    .refine((v) => v === 0 || (v >= 5 && v <= 240), "Use 0 to switch off, or 5 to 240 minutes"),
-});
+    .int(`${label}: whole minutes only`)
+    .refine((v) => v === 0 || (v >= min && v <= max), `${label}: use 0 to switch off, or ${min} to ${max}`);
+
+const automationSchema = z
+  .object({
+    escalationMinutes: minutes("First escalation", 5, 240),
+    escalationLevel2Minutes: minutes("Second escalation", 10, 720),
+    autoIncidentMinutes: minutes("Automatic incident", 5, 1440),
+    reminderDays: z.coerce.number().int("Reminder: whole days only").min(0, "Reminder: 0 to 30 days").max(30, "Reminder: 0 to 30 days"),
+  })
+  .refine((d) => d.escalationLevel2Minutes === 0 || d.escalationLevel2Minutes > d.escalationMinutes, {
+    message: "The second escalation must come after the first",
+  });
 
 /** Escalation window, phone alerts and the daily summary. */
 export async function updateAutomation(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await getAppContext();
   if (!can.editCompany(ctx.role)) return { error: "Only the owner or an admin can change alert settings." };
-  const parsed = automationSchema.safeParse({ escalationMinutes: String(formData.get("escalationMinutes") ?? "") });
+  const parsed = automationSchema.safeParse(
+    Object.fromEntries(
+      ["escalationMinutes", "escalationLevel2Minutes", "autoIncidentMinutes", "reminderDays"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ),
+  );
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the values." };
 
   const { error } = await ctx.supabase
     .from("companies")
     .update({
       escalation_minutes: parsed.data.escalationMinutes,
+      escalation_level2_minutes: parsed.data.escalationLevel2Minutes,
+      auto_incident_minutes: parsed.data.autoIncidentMinutes,
+      maintenance_reminder_days: parsed.data.reminderDays,
       phone_alerts: formData.get("phoneAlerts") === "on",
+      trend_warnings: formData.get("trendWarnings") === "on",
       daily_summary: formData.get("dailySummary") === "on",
+      weekly_summary: formData.get("weeklySummary") === "on",
     })
     .eq("id", ctx.company.companyId);
   if (error) {
