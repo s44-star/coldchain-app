@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import { TBody, THead, Table, Td, Th, Tr } from "@/components/ui/table";
 import { requirePlatformAdmin } from "@/lib/auth/admin";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/form-parts";
+import { resetUserMfa } from "../actions";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Users" };
@@ -59,6 +62,9 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
               <Th>User</Th>
               <Th>Companies</Th>
               <Th>Signed up</Th>
+              <Th className="text-right">
+                <span className="sr-only">Actions</span>
+              </Th>
             </tr>
           </THead>
           <TBody>
@@ -96,6 +102,18 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
                     )}
                   </Td>
                   <Td className="whitespace-nowrap text-ink-muted">{formatDateTime(u.created_at).split(",")[0]}</Td>
+                  <Td className="text-right">
+                    <ActionForm
+                      action={resetUserMfa}
+                      hidden={{ userId: u.id }}
+                      className="justify-end"
+                      confirm={`Reset two-step sign-in for ${u.email}? Only do this after confirming who is asking, for example by phone.`}
+                    >
+                      <SubmitButton size="sm" variant="ghost" pendingLabel="Resetting">
+                        Reset two-step
+                      </SubmitButton>
+                    </ActionForm>
+                  </Td>
                 </Tr>
               );
             })}

@@ -87,6 +87,8 @@ export async function updateAutomation(_prev: FormState, formData: FormData): Pr
       maintenance_reminder_days: parsed.data.reminderDays,
       phone_alerts: formData.get("phoneAlerts") === "on",
       trend_warnings: formData.get("trendWarnings") === "on",
+      route_alerts_by_warehouse: formData.get("routeAlertsByWarehouse") === "on",
+      require_mfa_for_admins: formData.get("requireMfa") === "on",
       daily_summary: formData.get("dailySummary") === "on",
       weekly_summary: formData.get("weeklySummary") === "on",
     })

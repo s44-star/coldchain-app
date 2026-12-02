@@ -309,6 +309,33 @@ export type Database = {
           },
         ];
       };
+      automation_health_events: {
+        Row: {
+          id: number;
+          check_name: string;
+          status: string;
+          details: string | null;
+          detected_at: string;
+          notified_at: string | null;
+        };
+        Insert: {
+          id?: never;
+          check_name: string;
+          status: string;
+          details?: string | null;
+          detected_at?: string;
+          notified_at?: string | null;
+        };
+        Update: {
+          id?: never;
+          check_name?: string;
+          status?: string;
+          details?: string | null;
+          detected_at?: string;
+          notified_at?: string | null;
+        };
+        Relationships: [];
+      };
       automation_runs: {
         Row: {
           id: number;
@@ -370,6 +397,8 @@ export type Database = {
           maintenance_reminder_days: number;
           weekly_summary: boolean;
           weekly_summary_sent_on: string | null;
+          route_alerts_by_warehouse: boolean;
+          require_mfa_for_admins: boolean;
         };
         Insert: {
           id?: string;
@@ -401,6 +430,8 @@ export type Database = {
           maintenance_reminder_days?: number;
           weekly_summary?: boolean;
           weekly_summary_sent_on?: string | null;
+          route_alerts_by_warehouse?: boolean;
+          require_mfa_for_admins?: boolean;
         };
         Update: {
           id?: string;
@@ -432,6 +463,8 @@ export type Database = {
           maintenance_reminder_days?: number;
           weekly_summary?: boolean;
           weekly_summary_sent_on?: string | null;
+          route_alerts_by_warehouse?: boolean;
+          require_mfa_for_admins?: boolean;
         };
         Relationships: [
           {
@@ -2163,6 +2196,55 @@ export type Database = {
         };
         Relationships: [];
       };
+      warehouse_alert_recipients: {
+        Row: {
+          id: string;
+          company_id: string;
+          warehouse_id: string;
+          user_id: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          warehouse_id: string;
+          user_id: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          warehouse_id?: string;
+          user_id?: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "warehouse_alert_recipients_company_id_user_id_fkey";
+            columns: ["company_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "company_members";
+            referencedColumns: ["company_id", "user_id"];
+          },
+          {
+            foreignKeyName: "warehouse_alert_recipients_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "warehouse_alert_recipients_warehouse_id_company_id_fkey";
+            columns: ["warehouse_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "warehouses";
+            referencedColumns: ["id", "company_id"];
+          },
+        ];
+      };
       warehouse_assignments: {
         Row: {
           id: string;
@@ -2236,6 +2318,8 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          escalation_minutes: number | null;
+          escalation_level2_minutes: number | null;
         };
         Insert: {
           id?: string;
@@ -2260,6 +2344,8 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          escalation_minutes?: number | null;
+          escalation_level2_minutes?: number | null;
         };
         Update: {
           id?: string;
@@ -2284,6 +2370,8 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          escalation_minutes?: number | null;
+          escalation_level2_minutes?: number | null;
         };
         Relationships: [
           {
@@ -2324,6 +2412,14 @@ export type Database = {
           p_reference: string;
         };
         Returns: string;
+      };
+      automation_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      automation_health_for_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       check_rate_limit: {
         Args: {
@@ -2398,6 +2494,10 @@ export type Database = {
       purge_rate_limits: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      record_automation_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       record_payment_success: {
         Args: {

@@ -3,12 +3,21 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Panel } from "@/components/ui/panel";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { TBody, THead, Table, Td, Th, Tr } from "@/components/ui/table";
 import { requirePlatformAdmin } from "@/lib/auth/admin";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Automation log" };
+
+const CHECK_LABELS: Record<string, string> = {
+  scheduler: "Scheduler (pg_cron) running",
+  job_failures: "5-minute checks succeeding",
+  job_duration: "5-minute checks finishing on time",
+  nightly_cleanup: "Nightly clean-up",
+  delivery_queue: "Message queue moving",
+  worker_calls: "Delivery worker reachable (pg_net)",
+};
 
 const LABELS: Record<string, string> = {
   sensors: "Offline sensors",
@@ -17,6 +26,8 @@ const LABELS: Record<string, string> = {
   auto_incidents: "Automatic incidents",
   daily_summaries: "Daily summaries",
   weekly_summaries: "Weekly summaries",
+  doors: "Doors left open",
+  health: "Failing health checks",
   readings_rolled_up: "Readings summarised",
   deliveries_pruned: "Old deliveries removed",
   runs_pruned: "Old log rows removed",
@@ -48,6 +59,11 @@ export default async function AutomationLogPage({ searchParams }: { searchParams
     .eq("status", "error")
     .gte("started_at", dayAgo());
   const last = runs?.find((r) => r.job === "sweeps");
+  const [{ data: healthData }, { data: events }] = await Promise.all([
+    supabase.rpc("automation_health_for_admin"),
+    supabase.from("automation_health_events").select("id, check_name, status, details, detected_at, notified_at").order("detected_at", { ascending: false }).limit(20),
+  ]);
+  const health = ((healthData ?? []) as unknown as { check: string; ok: boolean; details: string }[]);
 
   return (
     <>
@@ -55,6 +71,38 @@ export default async function AutomationLogPage({ searchParams }: { searchParams
         title="Automation log"
         description="Every scheduled run: checks every 5 minutes (offline sensors, maintenance, escalations, incidents, summaries) and the nightly clean-up. Kept for 30 days."
       />
+      <Panel className="mb-6">
+        <PanelHeader
+          title="Health"
+          description="Checked every 5 minutes, and each time an uptime monitor calls /api/health/automation. Super admins are e-mailed when a check starts failing or recovers."
+        />
+        <PanelBody>
+          <ul className="grid gap-3">
+            {health.map((h) => (
+              <li key={h.check} className="flex flex-wrap items-start justify-between gap-2 type-small">
+                <span>
+                  <span className="text-ink">{CHECK_LABELS[h.check] ?? h.check}</span>
+                  <span className="block type-caption text-ink-muted">{h.details}</span>
+                </span>
+                <Badge tone={h.ok ? "ok" : "critical"}>{h.ok ? "OK" : "Failing"}</Badge>
+              </li>
+            ))}
+          </ul>
+          {events?.length ? (
+            <details className="mt-5">
+              <summary className="cursor-pointer type-small text-primary">Health history ({events.length})</summary>
+              <ul className="mt-3 grid gap-2 type-caption text-ink-muted">
+                {events.map((e) => (
+                  <li key={e.id}>
+                    {formatDateTime(e.detected_at)}: {CHECK_LABELS[e.check_name] ?? e.check_name} {e.status === "failing" ? "started failing" : "recovered"}.{" "}
+                    {e.details} {e.notified_at ? "(super admins e-mailed)" : ""}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </PanelBody>
+      </Panel>
       <div className="mb-6 flex flex-wrap items-center gap-3 type-small">
         <span className="text-ink">
           Last check:{" "}
