@@ -19,6 +19,10 @@ export const SENSOR_TYPES: Record<string, string> = {
   temperature: "Temperature",
   humidity: "Humidity",
   temperature_humidity: "Temperature and humidity",
+  door: "Door (open / closed)",
+  power: "Mains power (on / off)",
+  water_leak: "Water leak (wet / dry)",
+  multi: "Several values",
 };
 
 export const ALERT_TYPES: Record<string, string> = {
@@ -31,4 +35,7 @@ export const ALERT_TYPES: Record<string, string> = {
   maintenance_due: "Maintenance due",
   maintenance_overdue: "Maintenance overdue",
   trend_warning: "Early warning (trend)",
+  door_open: "Door left open",
+  power_failure: "Power failure",
+  water_leak: "Water detected",
 };

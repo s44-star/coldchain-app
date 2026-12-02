@@ -77,6 +77,8 @@ export async function buildReport(ctx: AppContext, q: ReportQuery): Promise<Repo
         .from("sensor_readings")
         .select("recorded_at, zone_id, sensor_id, temperature_c, humidity_pct, source, quality")
         .eq("warehouse_id", q.warehouse)
+        // Door, power and leak states are reported through alerts, not the temperature log.
+        .or("temperature_c.not.is.null,humidity_pct.not.is.null")
         .gte("recorded_at", start)
         .lt("recorded_at", end)
         .order("recorded_at")

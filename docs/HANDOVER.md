@@ -61,6 +61,10 @@ Plan chalu, invoice ban jayega. Pehle bank me paisa aaya hai, check kar lena (ye
 - **Weekly summary:** har Monday 08:00.
 - **Automation log:** `/admin/automation` — har 5 minute ki jaanch kab chali, kya kiya, koi error.
 - Sab settings: Company → "Alerts and automation".
+- **Door / bijli / paani sensor (Stage 12):** sensor register karte waqt type chuno (Door, Mains power, Water leak).
+  Device bhejta hai `{"door_open": true}`, `{"power_ok": false}`, `{"water_leak": true}` — har interval pe.
+  Door: zone me "Door open alert after (minutes)" (default 10). Bijli gayi / paani mila → turant Critical.
+  Paani wala alert khud band nahi hota — koi jaake check kare aur Resolve kare.
 - **SMS / WhatsApp chalu karna (Twilio):**
   1. twilio.com pe account → Console me **Account SID** aur **Auth Token**.
   2. SMS: ek number kharido (ya Messaging Service). India me SMS ke liye **DLT registration** zaroori hai

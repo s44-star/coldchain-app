@@ -157,6 +157,7 @@ export default async function ZonePage({ params }: { params: Promise<{ id: strin
                     maxHumidity: z.max_humidity_pct?.toString() ?? "",
                     interval: String(z.monitoring_interval_minutes),
                     alertDelay: String(z.alert_delay_minutes),
+                    doorMinutes: String(z.door_alert_minutes),
                   }}
                 />
               </PanelBody>
