@@ -56,7 +56,7 @@ export default async function SensorPage({ params }: { params: Promise<{ id: str
   const { data: signed } = certPaths.length
     ? await ctx.supabase.storage.from("calibration-certificates").createSignedUrls(certPaths, 600)
     : { data: [] as { path: string | null; signedUrl: string }[] };
-  const certUrl = (path: string | null) => (path ? signed?.find((x) => x.path === path)?.signedUrl : undefined);
+  const certUrl = (path: string | null) => (path ? (signed?.find((x) => x.path === path)?.signedUrl ?? undefined) : undefined);
   const myDoorEvents = (doorEvents ?? []).filter((e) => e.sensor_id === id).slice(0, 50);
   const today = todayIso();
   const calStatus = !s.calibration_due_on
