@@ -1796,6 +1796,72 @@ export type Database = {
           },
         ];
       };
+      sensor_calibrations: {
+        Row: {
+          id: string;
+          company_id: string;
+          warehouse_id: string;
+          sensor_id: string;
+          calibrated_on: string;
+          technician: string;
+          reference_instrument: string | null;
+          temp_offset_c: number;
+          humidity_offset_pct: number;
+          next_due_on: string | null;
+          certificate_path: string | null;
+          notes: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          warehouse_id: string;
+          sensor_id: string;
+          calibrated_on: string;
+          technician: string;
+          reference_instrument?: string | null;
+          temp_offset_c?: number;
+          humidity_offset_pct?: number;
+          next_due_on?: string | null;
+          certificate_path?: string | null;
+          notes?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          warehouse_id?: string;
+          sensor_id?: string;
+          calibrated_on?: string;
+          technician?: string;
+          reference_instrument?: string | null;
+          temp_offset_c?: number;
+          humidity_offset_pct?: number;
+          next_due_on?: string | null;
+          certificate_path?: string | null;
+          notes?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sensor_calibrations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sensor_calibrations_sensor_id_warehouse_id_company_id_fkey";
+            columns: ["sensor_id", "warehouse_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "sensors";
+            referencedColumns: ["id", "warehouse_id", "company_id"];
+          },
+        ];
+      };
       sensor_readings: {
         Row: {
           id: number;
@@ -1813,6 +1879,8 @@ export type Database = {
           door_open: boolean | null;
           power_ok: boolean | null;
           water_leak: boolean | null;
+          raw_temperature_c: number | null;
+          raw_humidity_pct: number | null;
         };
         Insert: {
           id?: never;
@@ -1830,6 +1898,8 @@ export type Database = {
           door_open?: boolean | null;
           power_ok?: boolean | null;
           water_leak?: boolean | null;
+          raw_temperature_c?: number | null;
+          raw_humidity_pct?: number | null;
         };
         Update: {
           id?: never;
@@ -1847,6 +1917,8 @@ export type Database = {
           door_open?: boolean | null;
           power_ok?: boolean | null;
           water_leak?: boolean | null;
+          raw_temperature_c?: number | null;
+          raw_humidity_pct?: number | null;
         };
         Relationships: [
           {
@@ -1967,6 +2039,11 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          temp_offset_c: number;
+          humidity_offset_pct: number;
+          calibration_due_on: string | null;
+          rejected_total: number;
+          last_rejected_at: string | null;
         };
         Insert: {
           id?: string;
@@ -1989,6 +2066,11 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          temp_offset_c?: number;
+          humidity_offset_pct?: number;
+          calibration_due_on?: string | null;
+          rejected_total?: number;
+          last_rejected_at?: string | null;
         };
         Update: {
           id?: string;
@@ -2011,6 +2093,11 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          temp_offset_c?: number;
+          humidity_offset_pct?: number;
+          calibration_due_on?: string | null;
+          rejected_total?: number;
+          last_rejected_at?: string | null;
         };
         Relationships: [
           {
@@ -2056,6 +2143,8 @@ export type Database = {
           updated_at: string;
           alert_delay_minutes: number;
           door_alert_minutes: number;
+          door_openings_limit: number;
+          door_openings_window_minutes: number;
         };
         Insert: {
           id?: string;
@@ -2076,6 +2165,8 @@ export type Database = {
           updated_at?: string;
           alert_delay_minutes?: number;
           door_alert_minutes?: number;
+          door_openings_limit?: number;
+          door_openings_window_minutes?: number;
         };
         Update: {
           id?: string;
@@ -2096,6 +2187,8 @@ export type Database = {
           updated_at?: string;
           alert_delay_minutes?: number;
           door_alert_minutes?: number;
+          door_openings_limit?: number;
+          door_openings_window_minutes?: number;
         };
         Relationships: [
           {
@@ -2471,6 +2564,22 @@ export type Database = {
         };
         Returns: string;
       };
+      door_events: {
+        Args: {
+          p_warehouse: string;
+          p_from: string;
+          p_to: string;
+        };
+        Returns: {
+          sensor_id: string;
+          sensor_name: string;
+          zone_name: string;
+          opened_at: string;
+          closed_at: string;
+          open_minutes: number;
+          simulated: boolean;
+        }[];
+      };
       get_invitation: {
         Args: {
           p_token: string;
@@ -2543,7 +2652,7 @@ export type Database = {
       alert_event_type: "created" | "acknowledged" | "assigned" | "resolved" | "reopened" | "retriggered";
       alert_severity: "info" | "warning" | "critical";
       alert_status: "open" | "acknowledged" | "resolved";
-      alert_type: "temperature_high" | "temperature_low" | "humidity_high" | "humidity_low" | "missing_readings" | "sensor_offline" | "maintenance_due" | "maintenance_overdue" | "trend_warning" | "door_open" | "power_failure" | "water_leak";
+      alert_type: "temperature_high" | "temperature_low" | "humidity_high" | "humidity_low" | "missing_readings" | "sensor_offline" | "maintenance_due" | "maintenance_overdue" | "trend_warning" | "door_open" | "power_failure" | "water_leak" | "door_repeated";
       billing_interval: "monthly" | "annual";
       company_status: "trial" | "active" | "past_due" | "suspended" | "cancelled";
       delivery_status: "pending" | "sent" | "failed" | "provider_not_configured";
@@ -2560,7 +2669,7 @@ export type Database = {
       reading_source: "device" | "manual" | "simulated";
       refund_status: "pending" | "processed" | "failed";
       report_format: "csv" | "pdf";
-      report_type: "temperature_log" | "alert_history" | "incident_report" | "maintenance_log" | "audit_trail" | "compliance_summary";
+      report_type: "temperature_log" | "alert_history" | "incident_report" | "maintenance_log" | "audit_trail" | "compliance_summary" | "door_activity";
       sensor_status: "registered" | "active" | "offline" | "retired";
       sensor_type: "temperature" | "humidity" | "temperature_humidity" | "door" | "power" | "water_leak" | "multi";
       subscription_status: "incomplete" | "trialing" | "active" | "past_due" | "paused" | "cancelled" | "expired";
@@ -2587,7 +2696,7 @@ export const Constants = {
       alert_event_type: ["created", "acknowledged", "assigned", "resolved", "reopened", "retriggered"],
       alert_severity: ["info", "warning", "critical"],
       alert_status: ["open", "acknowledged", "resolved"],
-      alert_type: ["temperature_high", "temperature_low", "humidity_high", "humidity_low", "missing_readings", "sensor_offline", "maintenance_due", "maintenance_overdue", "trend_warning", "door_open", "power_failure", "water_leak"],
+      alert_type: ["temperature_high", "temperature_low", "humidity_high", "humidity_low", "missing_readings", "sensor_offline", "maintenance_due", "maintenance_overdue", "trend_warning", "door_open", "power_failure", "water_leak", "door_repeated"],
       billing_interval: ["monthly", "annual"],
       company_status: ["trial", "active", "past_due", "suspended", "cancelled"],
       delivery_status: ["pending", "sent", "failed", "provider_not_configured"],
@@ -2604,7 +2713,7 @@ export const Constants = {
       reading_source: ["device", "manual", "simulated"],
       refund_status: ["pending", "processed", "failed"],
       report_format: ["csv", "pdf"],
-      report_type: ["temperature_log", "alert_history", "incident_report", "maintenance_log", "audit_trail", "compliance_summary"],
+      report_type: ["temperature_log", "alert_history", "incident_report", "maintenance_log", "audit_trail", "compliance_summary", "door_activity"],
       sensor_status: ["registered", "active", "offline", "retired"],
       sensor_type: ["temperature", "humidity", "temperature_humidity", "door", "power", "water_leak", "multi"],
       subscription_status: ["incomplete", "trialing", "active", "past_due", "paused", "cancelled", "expired"],

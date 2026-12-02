@@ -11,6 +11,7 @@ export const REPORTS = {
   alert_history: "Alert history",
   incident_report: "Incident report",
   maintenance_log: "Maintenance log",
+  door_activity: "Door activity",
   audit_trail: "Audit trail",
 } as const;
 export type ReportType = keyof typeof REPORTS;
@@ -201,6 +202,19 @@ export async function buildReport(ctx: AppContext, q: ReportQuery): Promise<Repo
           r.result, "", "", [r.findings, r.corrective_action].filter(Boolean).join(" / "),
         ]),
       ],
+    };
+  }
+
+  if (q.type === "door_activity") {
+    const { data, error } = await sb.rpc("door_events", { p_warehouse: q.warehouse, p_from: start, p_to: end });
+    if (error) console.error("door events failed", error.message);
+    const rows = (data ?? []).slice(0, MAX_ROWS).reverse();
+    return {
+      ...base,
+      truncated: (data ?? []).length > MAX_ROWS,
+      simulated: rows.some((r) => r.simulated),
+      columns: [`Opened (${tz})`, `Closed (${tz})`, "Minutes open", "Zone", "Door sensor", "Source"],
+      rows: rows.map((r) => [t(r.opened_at), r.closed_at ? t(r.closed_at) : "Still open", r.open_minutes, r.zone_name ?? "", r.sensor_name, r.simulated ? "Simulated" : "Device"]),
     };
   }
 
