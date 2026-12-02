@@ -27,5 +27,9 @@ export async function GET(request: NextRequest) {
     if (!error) return NextResponse.redirect(new URL(type === "recovery" ? "/reset-password" : next, url.origin));
   }
 
+  // The link was opened in a browser that cannot use it (for example a
+  // different app than the one used to sign up) or it has expired. Sign out
+  // any other account first, so the person is not dropped into it by mistake.
+  await supabase.auth.signOut({ scope: "local" });
   return failure;
 }
