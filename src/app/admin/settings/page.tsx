@@ -32,6 +32,9 @@ export default async function AdminSettingsPage() {
   const emailReady = Boolean(process.env.RESEND_API_KEY);
   const paymentsReady = Boolean(process.env.RAZORPAY_KEY_SECRET && process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
   const webhookReady = Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+  const twilioReady = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN);
+  const smsReady = twilioReady && Boolean(process.env.TWILIO_SMS_FROM);
+  const whatsappReady = twilioReady && Boolean(process.env.TWILIO_WHATSAPP_FROM);
 
   return (
     <>
@@ -99,6 +102,8 @@ export default async function AdminSettingsPage() {
               {CONNECTIONS.map((c) => (
                 <Status key={c.key} label={`${c.label} (database)`} ok={Boolean(value(c.key))} />
               ))}
+              <Status label="SMS alerts (Twilio in Vercel)" ok={smsReady} />
+              <Status label="WhatsApp alerts (Twilio in Vercel)" ok={whatsappReady} />
               <Status label="Razorpay keys (Vercel)" ok={paymentsReady} />
               <Status label="Razorpay webhook secret (Vercel)" ok={webhookReady} />
             </ul>

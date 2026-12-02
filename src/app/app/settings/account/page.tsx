@@ -20,6 +20,8 @@ export default async function AccountPage() {
               fullName={ctx.profile?.full_name ?? ""}
               phone={ctx.profile?.phone ?? ""}
               emailAlerts={ctx.profile?.email_alerts ?? true}
+              dailySummary={ctx.profile?.daily_summary ?? true}
+              phoneChannel={ctx.profile?.phone_alert_channel ?? "whatsapp"}
             />
           </PanelBody>
         </Panel>

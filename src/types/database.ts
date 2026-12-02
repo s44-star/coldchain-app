@@ -95,6 +95,7 @@ export type Database = {
           resolution_notes: string | null;
           created_at: string;
           updated_at: string;
+          escalated_at: string | null;
         };
         Insert: {
           id?: string;
@@ -123,6 +124,7 @@ export type Database = {
           resolution_notes?: string | null;
           created_at?: string;
           updated_at?: string;
+          escalated_at?: string | null;
         };
         Update: {
           id?: string;
@@ -151,6 +153,7 @@ export type Database = {
           resolution_notes?: string | null;
           created_at?: string;
           updated_at?: string;
+          escalated_at?: string | null;
         };
         Relationships: [
           {
@@ -324,6 +327,10 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          escalation_minutes: number;
+          phone_alerts: boolean;
+          daily_summary: boolean;
+          daily_summary_sent_on: string | null;
         };
         Insert: {
           id?: string;
@@ -345,6 +352,10 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          escalation_minutes?: number;
+          phone_alerts?: boolean;
+          daily_summary?: boolean;
+          daily_summary_sent_on?: string | null;
         };
         Update: {
           id?: string;
@@ -366,6 +377,10 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          escalation_minutes?: number;
+          phone_alerts?: boolean;
+          daily_summary?: boolean;
+          daily_summary_sent_on?: string | null;
         };
         Relationships: [
           {
@@ -1469,6 +1484,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           email_alerts: boolean;
+          phone_alert_channel: string;
+          daily_summary: boolean;
         };
         Insert: {
           id: string;
@@ -1481,6 +1498,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           email_alerts?: boolean;
+          phone_alert_channel?: string;
+          daily_summary?: boolean;
         };
         Update: {
           id?: string;
@@ -1493,6 +1512,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           email_alerts?: boolean;
+          phone_alert_channel?: string;
+          daily_summary?: boolean;
         };
         Relationships: [];
       };
@@ -1934,6 +1955,7 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          alert_delay_minutes: number;
         };
         Insert: {
           id?: string;
@@ -1952,6 +1974,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          alert_delay_minutes?: number;
         };
         Update: {
           id?: string;
@@ -1970,6 +1993,7 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          alert_delay_minutes?: number;
         };
         Relationships: [
           {
@@ -2360,7 +2384,7 @@ export type Database = {
       invoice_status: "draft" | "issued" | "paid" | "void";
       maintenance_status: "pending" | "in_progress" | "completed" | "cancelled";
       member_role: "owner" | "admin" | "warehouse_manager" | "operator" | "viewer";
-      notification_channel: "email" | "sms";
+      notification_channel: "email" | "sms" | "whatsapp";
       payment_purpose: "setup_fee" | "subscription";
       payment_status: "created" | "authorized" | "captured" | "failed" | "refunded" | "partially_refunded";
       reading_quality: "ok" | "suspect" | "invalid";
@@ -2404,7 +2428,7 @@ export const Constants = {
       invoice_status: ["draft", "issued", "paid", "void"],
       maintenance_status: ["pending", "in_progress", "completed", "cancelled"],
       member_role: ["owner", "admin", "warehouse_manager", "operator", "viewer"],
-      notification_channel: ["email", "sms"],
+      notification_channel: ["email", "sms", "whatsapp"],
       payment_purpose: ["setup_fee", "subscription"],
       payment_status: ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],
       reading_quality: ["ok", "suspect", "invalid"],

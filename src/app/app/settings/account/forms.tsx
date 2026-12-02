@@ -2,11 +2,25 @@
 
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
-import { Field, Input, describedBy } from "@/components/ui/form";
+import { Field, Input, Select, describedBy } from "@/components/ui/form";
 import type { FormState } from "@/lib/validation";
 import { changePassword, updateProfile } from "./actions";
 
-export function ProfileForm({ fullName, phone, email, emailAlerts }: { fullName: string; phone: string; email: string; emailAlerts: boolean }) {
+export function ProfileForm({
+  fullName,
+  phone,
+  email,
+  emailAlerts,
+  dailySummary,
+  phoneChannel,
+}: {
+  fullName: string;
+  phone: string;
+  email: string;
+  emailAlerts: boolean;
+  dailySummary: boolean;
+  phoneChannel: string;
+}) {
   const [state, action] = useActionState(updateProfile, {} as FormState);
   const e = state.fieldErrors ?? {};
   return (
@@ -25,7 +39,7 @@ export function ProfileForm({ fullName, phone, email, emailAlerts }: { fullName:
           aria-describedby={describedBy("fullName", null, e.fullName)}
         />
       </Field>
-      <Field id="phone" label="Mobile number" hint="Optional. For SMS alerts once they are switched on." error={e.phone}>
+      <Field id="phone" label="Mobile number" hint="With country code, for example +91 98765 43210. Used for critical alerts." error={e.phone}>
         <Input
           id="phone"
           name="phone"
@@ -36,11 +50,25 @@ export function ProfileForm({ fullName, phone, email, emailAlerts }: { fullName:
           aria-describedby={describedBy("phone", "hint", e.phone)}
         />
       </Field>
+      <Field id="phoneChannel" label="Critical alerts on my phone by" hint="Only critical alerts and alerts nobody acknowledged. Your company can switch phone alerts off.">
+        <Select id="phoneChannel" name="phoneChannel" defaultValue={phoneChannel} aria-describedby="phoneChannel-hint">
+          <option value="whatsapp">WhatsApp</option>
+          <option value="sms">SMS</option>
+          <option value="off">Don&apos;t send to my phone</option>
+        </Select>
+      </Field>
       <label className="flex items-start gap-3 type-small text-ink">
         <input type="checkbox" name="emailAlerts" defaultChecked={emailAlerts} className="mt-0.5 size-4 accent-[var(--primary)]" />
         <span>
           E-mail me when an alert is raised
           <span className="block type-caption text-ink-muted">Viewers never receive alert e-mails.</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 type-small text-ink">
+        <input type="checkbox" name="dailySummary" defaultChecked={dailySummary} className="mt-0.5 size-4 accent-[var(--primary)]" />
+        <span>
+          Daily summary e-mail
+          <span className="block type-caption text-ink-muted">Owners, admins and managers only, at 08:00.</span>
         </span>
       </label>
       <div>

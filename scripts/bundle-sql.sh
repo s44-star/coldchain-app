@@ -18,6 +18,7 @@ declare -A STAGES=(
   [stage-7]="$(echo "${M}"/0019_*.sql) ${ROOT}/supabase/seed/plans_in.sql"
   [stage-8]="$(echo "${M}"/0020_*.sql)"
   [stage-9]="$(echo "${M}"/0021_*.sql)"
+  [stage-10]="$(echo "${M}"/0022_*.sql)"
 )
 
 build() {
