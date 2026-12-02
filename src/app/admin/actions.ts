@@ -233,3 +233,19 @@ export async function recordOfflinePayment(_prev: FormState, formData: FormData)
   revalidatePath("/admin/payments");
   return { ok: true, message: "Payment recorded. The plan is active and the invoice is issued." };
 }
+
+/** Removes a user's authenticator apps (lost phone). They can set one up again after signing in. */
+export async function resetUserMfa(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requirePlatformAdmin();
+  const userId = z.string().uuid().safeParse(formData.get("userId"));
+  if (!userId.success) return { error: "Unknown user." };
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: userId.data });
+  if (error) return { error: "Could not read this user's sign-in methods." };
+  for (const f of data?.factors ?? []) {
+    const { error: delError } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: userId.data });
+    if (delError) return { error: "Could not remove a sign-in method." };
+  }
+  revalidatePath("/admin/users");
+  return { ok: true, message: data?.factors?.length ? "Two-step sign-in reset." : "This user had no authenticator app." };
+}

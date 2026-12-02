@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/forms/form-parts";
 import { Field, Input, describedBy } from "@/components/ui/form";
 import type { FormState } from "@/lib/validation";
-import { requestPasswordReset, signIn, signUp, updatePassword } from "./actions";
+import { requestPasswordReset, signIn, signUp, updatePassword, verifyMfaCode } from "./actions";
 
 const initial: FormState = {};
 
@@ -162,6 +162,35 @@ export function ResetPasswordForm() {
       </Field>
       <SubmitButton pendingLabel="Saving" size="lg">
         Save new password
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function MfaVerifyForm({ next }: { next: string }) {
+  const [state, action] = useActionState(verifyMfaCode, initial);
+  const e = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="grid gap-5" noValidate>
+      <FormMessage state={state} />
+      <input type="hidden" name="next" value={next} />
+      <Field id="code" label="6-digit code" error={e.code}>
+        <Input
+          id="code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={6}
+          required
+          autoFocus
+          aria-invalid={!!e.code}
+          aria-describedby={describedBy("code", null, e.code)}
+          className="tabular tracking-[0.3em]"
+        />
+      </Field>
+      <SubmitButton pendingLabel="Checking" size="lg">
+        Continue
       </SubmitButton>
     </form>
   );

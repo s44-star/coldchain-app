@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getMfaStatus } from "@/lib/auth/mfa";
 import { getPublicEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import type { Enums, Tables } from "@/types/database";
@@ -60,11 +61,20 @@ async function loadAppContext() {
   const preferred = (await cookies()).get(ACTIVE_COMPANY_COOKIE)?.value;
   const company = memberships.find((m) => m.companyId === preferred) ?? memberships[0]!;
 
-  const [{ data: accessRows, error: accessError }, { data: profile }] = await Promise.all([
+  const [{ data: accessRows, error: accessError }, { data: profile }, { data: security }] = await Promise.all([
     session.supabase.rpc("company_access_state", { p_company_id: company.companyId }),
     session.supabase.from("profiles").select("*").eq("id", session.userId).single(),
+    session.supabase.from("companies").select("require_mfa_for_admins").eq("id", company.companyId).maybeSingle(),
   ]);
   if (accessError) throw new Error(`Could not load access state: ${accessError.message}`);
+
+  // Company rule: owners and admins must have two-step sign-in set up.
+  if (security?.require_mfa_for_admins && (company.role === "owner" || company.role === "admin")) {
+    const path = (await headers()).get("x-pathname") ?? "";
+    if (path !== "/app/settings/account" && !(await getMfaStatus(session.supabase)).enrolled) {
+      redirect("/app/settings/account?mfa=required");
+    }
+  }
 
   const access = accessRows?.[0];
   return {

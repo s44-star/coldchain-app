@@ -105,6 +105,22 @@ export async function proxy(request: NextRequest) {
       redirect.headers.set("content-security-policy", csp);
       return redirect;
     }
+
+    // Two-step sign-in: a user with an authenticator app must enter its code
+    // before reaching the app or the admin panel.
+    if (userId && isProtected) {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        const target = request.nextUrl.clone();
+        target.search = "";
+        target.pathname = "/login/verify";
+        target.searchParams.set("next", path);
+        const redirect = NextResponse.redirect(target);
+        for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+        redirect.headers.set("content-security-policy", csp);
+        return redirect;
+      }
+    }
   }
 
   response.headers.set("content-security-policy", csp);

@@ -53,3 +53,49 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   }
   return { ok: true, message: "Password changed." };
 }
+
+export type MfaSetup = { factorId: string; qr: string; secret: string } | null;
+
+/** Starts authenticator-app setup. Unfinished earlier attempts are removed first. */
+export async function startMfaSetup(): Promise<{ setup?: MfaSetup; error?: string }> {
+  const ctx = await getAppContext();
+  const { data: factors } = await ctx.supabase.auth.mfa.listFactors();
+  for (const f of factors?.all ?? []) {
+    if (f.status !== "verified") await ctx.supabase.auth.mfa.unenroll({ factorId: f.id });
+  }
+  if (factors?.totp?.some((f) => f.status === "verified")) return { error: "Two-step sign-in is already on." };
+
+  const { data, error } = await ctx.supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `Authenticator ${Date.now()}` });
+  if (error || !data) {
+    console.error("mfa enroll failed", error?.message);
+    return { error: "Could not start setup. Two-step sign-in may be switched off for this project (Supabase → Authentication → Multi-Factor)." };
+  }
+  return { setup: { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret } };
+}
+
+export async function confirmMfaSetup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await getAppContext();
+  const code = String(formData.get("code") ?? "").replace(/\s/g, "");
+  const factorId = String(formData.get("factorId") ?? "");
+  if (!/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code shown in your app." };
+  const { error } = await ctx.supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) return { error: "That code is not valid. Check the time on your phone and try the current code." };
+  revalidatePath("/app/settings/account");
+  return { ok: true, message: "Two-step sign-in is on. You will be asked for a code each time you sign in." };
+}
+
+export async function removeMfa(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await getAppContext();
+  const { error } = await ctx.supabase.auth.mfa.unenroll({ factorId: String(formData.get("factorId") ?? "") });
+  if (error) return { error: "Could not switch it off. Sign in again with your code, then try once more." };
+  revalidatePath("/app/settings/account");
+  return { ok: true, message: "Two-step sign-in is off." };
+}
+
+/** Signs out every other browser and phone; this one stays signed in. */
+export async function signOutOtherDevices(): Promise<FormState> {
+  const ctx = await getAppContext();
+  const { error } = await ctx.supabase.auth.signOut({ scope: "others" });
+  if (error) return { error: "Could not sign out other devices." };
+  return { ok: true, message: "Signed out everywhere else." };
+}

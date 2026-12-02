@@ -10,7 +10,7 @@ import { ZoneReading } from "@/components/monitoring/zone-reading";
 import { SensorStatusBadge } from "@/components/status";
 import { SimulatedBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Select } from "@/components/ui/form";
+import { Input, Select } from "@/components/ui/form";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import { TBody, THead, Table, Td, Th, Tr } from "@/components/ui/table";
 import { getAppContext } from "@/lib/auth/context";
@@ -19,7 +19,7 @@ import { countryName } from "@/lib/countries";
 import { WAREHOUSE_TYPES } from "@/lib/labels";
 import { latestReadingsByZone, timeAgo } from "@/lib/monitoring";
 import { SensorForm, ZoneForm } from "../../monitoring-forms";
-import { archiveWarehouse, assignManager, unassignManager } from "../actions";
+import { addAlertRecipient, archiveWarehouse, assignManager, removeAlertRecipient, unassignManager, updateWarehouseEscalation } from "../actions";
 import { WarehouseForm } from "../warehouse-form";
 
 export const metadata: Metadata = { title: "Warehouse" };
@@ -31,11 +31,13 @@ export default async function WarehousePage({ params }: { params: Promise<{ id: 
   const { data: w } = await ctx.supabase.from("warehouses").select("*").eq("id", id).maybeSingle();
   if (!w || w.company_id !== ctx.company.companyId) notFound();
 
-  const [{ data: zones }, { data: sensors }, { data: assignments }, { data: members }] = await Promise.all([
+  const [{ data: zones }, { data: sensors }, { data: assignments }, { data: members }, { data: alertTeam }, { data: company }] = await Promise.all([
     ctx.supabase.from("storage_zones").select("*").eq("warehouse_id", id).is("archived_at", null).order("name"),
     ctx.supabase.from("sensors").select("id, name, external_device_id, status, zone_id, last_reading_at").eq("warehouse_id", id).is("archived_at", null).order("name"),
     ctx.supabase.from("warehouse_assignments").select("id, user_id").eq("warehouse_id", id),
     ctx.supabase.from("company_members").select("user_id, role").eq("company_id", ctx.company.companyId),
+    ctx.supabase.from("warehouse_alert_recipients").select("id, user_id").eq("warehouse_id", id),
+    ctx.supabase.from("companies").select("route_alerts_by_warehouse, escalation_minutes, escalation_level2_minutes").eq("id", ctx.company.companyId).maybeSingle(),
   ]);
 
   const isAdmin = can.editCompany(ctx.role);
@@ -45,12 +47,15 @@ export default async function WarehousePage({ params }: { params: Promise<{ id: 
   const anySimulated = [...latest.values()].some((r) => r.source === "simulated");
 
   const managerIds = (members ?? []).filter((m) => m.role === "warehouse_manager").map((m) => m.user_id);
-  const { data: people } = managerIds.length
-    ? await ctx.supabase.from("profiles").select("id, full_name, email").in("id", managerIds)
+  const teamCandidateIds = (members ?? []).filter((m) => m.role === "warehouse_manager" || m.role === "operator").map((m) => m.user_id);
+  const { data: people } = teamCandidateIds.length
+    ? await ctx.supabase.from("profiles").select("id, full_name, email").in("id", teamCandidateIds)
     : { data: [] };
+  const teamIds = new Set((alertTeam ?? []).map((t) => t.user_id));
+  const roleOf = (uid: string) => (members ?? []).find((m) => m.user_id === uid)?.role;
   const personName = (uid: string) => {
     const p = (people ?? []).find((x) => x.id === uid);
-    return p?.full_name || p?.email || "Manager";
+    return p?.full_name || p?.email || "Team member";
   };
   const assignedIds = new Set((assignments ?? []).map((a) => a.user_id));
 
@@ -196,6 +201,78 @@ export default async function WarehousePage({ params }: { params: Promise<{ id: 
                     To assign someone, give them the Warehouse manager role on the Team page.
                   </p>
                 )}
+              </PanelBody>
+            </Panel>
+
+            <Panel>
+              <PanelHeader
+                title="Alert team"
+                description={
+                  company?.route_alerts_by_warehouse
+                    ? "Alerts for this warehouse go to owners, admins, its assigned managers and the people below."
+                    : "Routing by warehouse is off: everyone except viewers gets every alert. Switch it on under Company → Alerts and automation."
+                }
+              />
+              <PanelBody className="grid gap-4">
+                {(alertTeam ?? []).length ? (
+                  <ul className="grid gap-2">
+                    {(alertTeam ?? []).map((t) => (
+                      <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 type-small">
+                        <span className="text-ink">
+                          {personName(t.user_id)}
+                          <span className="ml-2 type-caption text-ink-muted">{roleOf(t.user_id) === "operator" ? "Operator" : "Manager"}</span>
+                        </span>
+                        <ActionForm action={removeAlertRecipient} hidden={{ id: t.id, warehouseId: id }}>
+                          <SubmitButton size="sm" variant="ghost" pendingLabel="Removing">
+                            Remove
+                          </SubmitButton>
+                        </ActionForm>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="type-small text-ink-muted">Nobody added yet. Assigned managers are always included.</p>
+                )}
+                {teamCandidateIds.filter((uid) => !teamIds.has(uid)).length ? (
+                  <ActionForm action={addAlertRecipient} hidden={{ warehouseId: id }}>
+                    <label htmlFor="team-user" className="sr-only">
+                      Person to add
+                    </label>
+                    <Select id="team-user" name="userId" className="w-64">
+                      {teamCandidateIds
+                        .filter((uid) => !teamIds.has(uid))
+                        .map((uid) => (
+                          <option key={uid} value={uid}>
+                            {personName(uid)} ({roleOf(uid) === "operator" ? "Operator" : "Manager"})
+                          </option>
+                        ))}
+                    </Select>
+                    <SubmitButton size="sm" variant="secondary" pendingLabel="Adding">
+                      Add to alert team
+                    </SubmitButton>
+                  </ActionForm>
+                ) : null}
+
+                <ActionForm action={updateWarehouseEscalation} hidden={{ warehouseId: id }} className="grid items-stretch gap-3 border-t border-line pt-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <label htmlFor="esc-one" className="type-small font-medium text-ink">
+                      Escalation 1 after (minutes)
+                    </label>
+                    <Input id="esc-one" name="one" inputMode="numeric" defaultValue={w.escalation_minutes?.toString() ?? ""} placeholder={`Company: ${company?.escalation_minutes ?? 15}`} />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <label htmlFor="esc-two" className="type-small font-medium text-ink">
+                      Escalation 2 after (minutes)
+                    </label>
+                    <Input id="esc-two" name="two" inputMode="numeric" defaultValue={w.escalation_level2_minutes?.toString() ?? ""} placeholder={`Company: ${company?.escalation_level2_minutes ?? 60}`} />
+                  </div>
+                  <p className="type-caption text-ink-muted sm:col-span-2">Leave empty to use the company setting. 0 switches that level off for this warehouse.</p>
+                  <div className="sm:col-span-2">
+                    <SubmitButton size="sm" variant="secondary" pendingLabel="Saving">
+                      Save escalation times
+                    </SubmitButton>
+                  </div>
+                </ActionForm>
               </PanelBody>
             </Panel>
 

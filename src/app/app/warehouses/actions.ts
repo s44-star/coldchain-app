@@ -133,3 +133,56 @@ export async function unassignManager(_prev: FormState, formData: FormData): Pro
   revalidatePath(`/app/warehouses/${warehouseId}`);
   return { ok: true };
 }
+
+/** Alert team of a warehouse (used when the company routes alerts by warehouse). */
+export async function addAlertRecipient(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await getAppContext();
+  const warehouseId = String(formData.get("warehouseId"));
+  const { error } = await ctx.supabase.from("warehouse_alert_recipients").insert({
+    company_id: ctx.company.companyId,
+    warehouse_id: warehouseId,
+    user_id: String(formData.get("userId")),
+  });
+  if (error) {
+    return {
+      error: error.code === "23505" ? "Already on the alert team." : error.code === "23514" ? "Viewers cannot receive alerts." : "Only the owner or an admin can change alert teams.",
+    };
+  }
+  revalidatePath(`/app/warehouses/${warehouseId}`);
+  return { ok: true, message: "Added to the alert team." };
+}
+
+export async function removeAlertRecipient(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await getAppContext();
+  const warehouseId = String(formData.get("warehouseId"));
+  const { data, error } = await ctx.supabase.from("warehouse_alert_recipients").delete().eq("id", String(formData.get("id"))).select("id");
+  if (error || !data?.length) return { error: "Only the owner or an admin can change alert teams." };
+  revalidatePath(`/app/warehouses/${warehouseId}`);
+  return { ok: true };
+}
+
+const escalationOverride = (label: string, min: number, max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : Number(v)))
+    .refine((v) => v === null || (Number.isInteger(v) && (v === 0 || (v >= min && v <= max))), `${label}: leave empty, 0 to switch off, or ${min} to ${max}`);
+
+/** Escalation times for one warehouse; empty uses the company setting. */
+export async function updateWarehouseEscalation(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await getAppContext();
+  const warehouseId = String(formData.get("warehouseId"));
+  const parsed = z
+    .object({ one: escalationOverride("Escalation 1", 5, 240), two: escalationOverride("Escalation 2", 10, 720) })
+    .refine((d) => d.one === null || d.two === null || d.two === 0 || d.two > d.one, { message: "Escalation 2 must come after escalation 1" })
+    .safeParse({ one: String(formData.get("one") ?? ""), two: String(formData.get("two") ?? "") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the values." };
+  const { data, error } = await ctx.supabase
+    .from("warehouses")
+    .update({ escalation_minutes: parsed.data.one, escalation_level2_minutes: parsed.data.two })
+    .eq("id", warehouseId)
+    .select("id");
+  if (error || !data?.length) return { error: "Only the owner or an admin can change escalation times." };
+  revalidatePath(`/app/warehouses/${warehouseId}`);
+  return { ok: true, message: "Escalation times saved." };
+}

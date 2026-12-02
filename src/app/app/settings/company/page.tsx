@@ -76,6 +76,20 @@ export default async function CompanyPage() {
               disabled={!editable}
             />
             <Toggle
+              name="requireMfa"
+              checked={c.require_mfa_for_admins}
+              disabled={!editable}
+              label="Require two-step sign-in for owners and admins"
+              hint="Owners and admins must set up an authenticator app before using ColdChain OS. Set yours up first under Your account."
+            />
+            <Toggle
+              name="routeAlertsByWarehouse"
+              checked={c.route_alerts_by_warehouse}
+              disabled={!editable}
+              label="Send alerts only to each warehouse's team"
+              hint="Owners and admins still get everything. Managers and operators get alerts only for warehouses they manage or are on the alert team of (set on each warehouse page)."
+            />
+            <Toggle
               name="trendWarnings"
               checked={c.trend_warnings}
               disabled={!editable}

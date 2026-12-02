@@ -40,7 +40,12 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     return { error: "E-mail or password is incorrect.", values };
   }
 
-  redirect(safeNext(formData.get("next")));
+  const next = safeNext(formData.get("next"));
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    redirect(`/login/verify?next=${encodeURIComponent(next)}`);
+  }
+  redirect(next);
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -123,4 +128,25 @@ export async function signOut(): Promise<void> {
     await supabase.auth.signOut();
   }
   redirect("/login");
+}
+
+/** Second sign-in step: the 6-digit code from the authenticator app. */
+export async function verifyMfaCode(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!getPublicEnv()) return NOT_CONFIGURED;
+  const code = String(formData.get("code") ?? "").replace(/\s/g, "");
+  if (!/^\d{6}$/.test(code)) return { fieldErrors: { code: "Enter the 6-digit code from your authenticator app" } };
+
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/login");
+  if (!(await rateLimit(`mfa:${userId}`, 10, 900))) return TOO_MANY;
+
+  const { data: factors } = await supabase.auth.mfa.listFactors();
+  const factor = factors?.totp?.find((f) => f.status === "verified");
+  if (!factor) redirect(safeNext(formData.get("next")));
+
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+  if (error) return { fieldErrors: { code: "That code is not valid. Codes change every 30 seconds; try the current one." } };
+  redirect(safeNext(formData.get("next")));
 }
