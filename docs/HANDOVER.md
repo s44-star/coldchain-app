@@ -50,6 +50,23 @@ Plan chalu, invoice ban jayega. Pehle bank me paisa aaya hai, check kar lena (ye
   select id, 'admin' from public.profiles where email = 'naam@example.com';
   ```
 
+## Automation (Stage 10)
+- **Zone ka "Wait before alerting":** zone kholo → limits → jaise `10` daalo. Door khulne ka 2-5 minute ka spike alert nahi banega.
+- **Escalation:** Company page → "Alerts and automation" → minutes (default 15). Koi alert acknowledge na kare to owner/admin ko dobara email + phone.
+- **Daily summary:** roz 08:00 baje email (owner, admin, manager). Wahi page pe on/off.
+- **SMS / WhatsApp chalu karna (Twilio):**
+  1. twilio.com pe account → Console me **Account SID** aur **Auth Token**.
+  2. SMS: ek number kharido (ya Messaging Service). India me SMS ke liye **DLT registration** zaroori hai
+     (Jio/Airtel/Vi ke DLT portal pe business + message template) — 3-7 din lagte hain.
+  3. WhatsApp: Twilio → Messaging → WhatsApp senders → apna business number connect karo (Meta approval),
+     phir ek template banao: `ColdChain OS alert: {{1}}. Open: {{2}}` → approve hone pe uska **Content SID (HX…)**.
+     Test ke liye Twilio ka WhatsApp Sandbox turant chalta hai.
+  4. Vercel me daalo: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (Sensitive), `TWILIO_SMS_FROM`,
+     `TWILIO_WHATSAPP_FROM` (jaise `whatsapp:+14155238886`), `TWILIO_WHATSAPP_CONTENT_SID` → Redeploy.
+  5. `/admin/settings` me "SMS alerts" / "WhatsApp alerts" **Set** dikhna chahiye.
+  Har user apne "Your account" me number (+91 ke saath) aur WhatsApp/SMS chunta hai.
+- **Kharcha:** har SMS/WhatsApp ka Twilio paisa leta hai. Sirf critical + escalation jaate hain, isliye kam rahega.
+
 ## Pehle customer se pehle
 - [ ] Supabase **Pro plan** ($25/month): daily backup, project kabhi pause nahi hoga.
 - [ ] Signup / password-reset e-mail Resend se: Supabase → Authentication → **Emails → SMTP Settings**

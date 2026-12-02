@@ -23,6 +23,7 @@ const zoneSchema = z
     minHumidity: num(0, 100, "Humidity"),
     maxHumidity: num(0, 100, "Humidity"),
     interval: z.coerce.number().int().min(1, "At least 1 minute").max(1440, "At most 1440 minutes"),
+    alertDelay: z.coerce.number().int("Whole minutes only").min(0, "0 or more").max(120, "At most 120 minutes"),
   })
   .refine((d) => d.minTemp === null || d.maxTemp === null || d.minTemp < d.maxTemp, {
     path: ["maxTemp"],
@@ -33,7 +34,7 @@ const zoneSchema = z
     message: "Maximum must be higher than the minimum",
   });
 
-const FIELDS = ["name", "type", "minTemp", "maxTemp", "minHumidity", "maxHumidity", "interval"];
+const FIELDS = ["name", "type", "minTemp", "maxTemp", "minHumidity", "maxHumidity", "interval", "alertDelay"];
 
 function row(d: z.infer<typeof zoneSchema>) {
   return {
@@ -44,6 +45,7 @@ function row(d: z.infer<typeof zoneSchema>) {
     min_humidity_pct: d.minHumidity,
     max_humidity_pct: d.maxHumidity,
     monitoring_interval_minutes: d.interval,
+    alert_delay_minutes: d.alertDelay,
   };
 }
 

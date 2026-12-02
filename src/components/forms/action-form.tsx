@@ -39,6 +39,10 @@ export function ActionForm({
         <p role="alert" className="w-full type-caption text-critical">
           {state.error}
         </p>
+      ) : state.ok && state.message ? (
+        <p role="status" className="w-full type-caption text-ink-muted">
+          {state.message}
+        </p>
       ) : null}
     </form>
   );

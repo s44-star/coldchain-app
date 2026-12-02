@@ -16,6 +16,8 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
         .trim()
         .max(32, "Use at most 32 characters")
         .regex(/^[+0-9 ()-]*$/, "Use digits, spaces and + only")
+        .transform((v) => v.replace(/[^0-9+]/g, ""))
+        .refine((v) => v === "" || /^\+[1-9][0-9]{7,14}$/.test(v), "Start with + and the country code, for example +91 98765 43210")
         .transform((v) => (v === "" ? null : v)),
     })
     .safeParse(values);
@@ -23,7 +25,13 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
   const { error } = await ctx.supabase
     .from("profiles")
-    .update({ full_name: parsed.data.fullName, phone: parsed.data.phone, email_alerts: formData.get("emailAlerts") === "on" })
+    .update({
+      full_name: parsed.data.fullName,
+      phone: parsed.data.phone,
+      email_alerts: formData.get("emailAlerts") === "on",
+      daily_summary: formData.get("dailySummary") === "on",
+      phone_alert_channel: (["off", "sms", "whatsapp"] as const).find((c) => c === formData.get("phoneChannel")) ?? "whatsapp",
+    })
     .eq("id", ctx.userId);
   if (error) return { error: "Could not save your details. Try again.", values };
   revalidatePath("/app", "layout");

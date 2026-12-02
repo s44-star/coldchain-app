@@ -19,3 +19,24 @@ describe("alert e-mail", () => {
     expect(renderAlertEmail("x", "msg\n\nhttps://evil.example").text).not.toContain("evil.example");
   });
 });
+
+describe("daily summary and phone text", () => {
+  it("keeps line breaks of a summary and links to reports", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.example.com");
+    const { renderAlertEmail } = await import("@/lib/delivery");
+    const { html, text } = renderAlertEmail("Daily summary", "Yesterday:\n\n• Hub / Chiller: min 2 °C\n\nAlerts raised: 0\n\n/app/reports");
+    expect(text).toContain("• Hub / Chiller: min 2 °C");
+    expect(text).toContain("Open reports: https://app.example.com/app/reports");
+    expect(html).toContain("white-space:pre-line");
+    vi.unstubAllEnvs();
+  });
+
+  it("builds a short phone message with the alert link", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.example.com");
+    const { renderPhoneText } = await import("@/lib/delivery");
+    const msg = renderPhoneText("Critical: Chiller A above 8 °C", "/app/alerts/42");
+    expect(msg.text).toBe("ColdChain OS: Critical: Chiller A above 8 °C. https://app.example.com/app/alerts/42");
+    expect(renderPhoneText("x", "https://evil.example").link).toBe("https://app.example.com/app/alerts");
+    vi.unstubAllEnvs();
+  });
+});
